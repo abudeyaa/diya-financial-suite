@@ -311,7 +311,7 @@ const SalesEdit = () => {
                   <SelectValue placeholder="اختر العميل" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">عميل نقدي</SelectItem>
+                  <SelectItem value="cash">عميل نقدي</SelectItem>
                   {customers?.map((customer) => (
                     <SelectItem key={customer.id} value={customer.id}>
                       {customer.name}
