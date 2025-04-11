@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +20,7 @@ const SalesEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<any[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
@@ -33,6 +34,9 @@ const SalesEdit = () => {
     notes: '',
     status: 'pending'
   });
+
+  // استخدام useQueryClient للتحديث بعد الحفظ
+  const queryClient = useQueryClient();
 
   // Fetch invoice data
   const { data: invoiceData, isLoading: isLoadingInvoice } = useQuery({
@@ -131,21 +135,16 @@ const SalesEdit = () => {
     }
   };
 
-  const handleAddItem = async () => {
-    if (!selectedProduct || quantity <= 0) {
-      toast({
-        title: "خطأ",
-        description: "يرجى اختيار منتج وتحديد كمية صحيحة",
-        variant: "destructive"
-      });
-      return;
-    }
+  // استخدام useMutation لإضافة عنصر
+  const addItemMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedProduct || quantity <= 0) {
+        throw new Error("يرجى اختيار منتج وتحديد كمية صحيحة");
+      }
 
-    setLoading(true);
-    try {
       const total = price * quantity;
       
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('sale_items')
         .insert({
           sale_id: id,
@@ -153,46 +152,53 @@ const SalesEdit = () => {
           quantity: quantity,
           price: price,
           total: total
-        });
+        })
+        .select();
       
       if (error) throw error;
       
-      // Update invoice total
+      // تحديث إجمالي الفاتورة
       const newTotal = invoice.total_amount + total;
-      await supabase
+      const { error: updateError } = await supabase
         .from('sales')
         .update({ total_amount: newTotal })
         .eq('id', id);
       
-      setInvoice({ ...invoice, total_amount: newTotal });
+      if (updateError) throw updateError;
       
-      // Reset form
+      return { item: data[0], newTotal };
+    },
+    onSuccess: (data) => {
+      // تحديث حالة الإستعلامات
+      queryClient.invalidateQueries({ queryKey: ['sale_items', id] });
+      queryClient.invalidateQueries({ queryKey: ['sales', id] });
+      
+      // تحديث الحالة المحلية
+      setInvoice({ ...invoice, total_amount: data.newTotal });
+      
+      // إعادة تعيين النموذج
       setSelectedProduct(null);
       setQuantity(1);
       setPrice(0);
-      
-      // Refresh items
-      refetchItems();
       
       toast({
         title: "تم بنجاح",
         description: "تمت إضافة المنتج إلى الفاتورة",
       });
-    } catch (error) {
+    },
+    onError: (error) => {
       console.error('Error adding item:', error);
       toast({
         title: "خطأ",
         description: "حدث خطأ أثناء إضافة المنتج",
         variant: "destructive"
       });
-    } finally {
-      setLoading(false);
     }
-  };
+  });
 
-  const handleRemoveItem = async (itemId: string, itemTotal: number) => {
-    setLoading(true);
-    try {
+  // استخدام useMutation لحذف عنصر
+  const removeItemMutation = useMutation({
+    mutationFn: async ({ itemId, itemTotal }: { itemId: string, itemTotal: number }) => {
       const { error } = await supabase
         .from('sale_items')
         .delete()
@@ -200,37 +206,43 @@ const SalesEdit = () => {
       
       if (error) throw error;
       
-      // Update invoice total
+      // تحديث إجمالي الفاتورة
       const newTotal = invoice.total_amount - itemTotal;
-      await supabase
+      const { error: updateError } = await supabase
         .from('sales')
         .update({ total_amount: newTotal })
         .eq('id', id);
       
-      setInvoice({ ...invoice, total_amount: newTotal });
+      if (updateError) throw updateError;
       
-      // Refresh items
-      refetchItems();
+      return { itemId, newTotal };
+    },
+    onSuccess: (data) => {
+      // تحديث حالة الإستعلامات
+      queryClient.invalidateQueries({ queryKey: ['sale_items', id] });
+      queryClient.invalidateQueries({ queryKey: ['sales', id] });
+      
+      // تحديث الحالة المحلية
+      setInvoice({ ...invoice, total_amount: data.newTotal });
       
       toast({
         title: "تم بنجاح",
         description: "تمت إزالة المنتج من الفاتورة",
       });
-    } catch (error) {
+    },
+    onError: (error) => {
       console.error('Error removing item:', error);
       toast({
         title: "خطأ",
         description: "حدث خطأ أثناء إزالة المنتج",
         variant: "destructive"
       });
-    } finally {
-      setLoading(false);
     }
-  };
+  });
 
-  const handleSaveInvoice = async () => {
-    setLoading(true);
-    try {
+  // استخدام useMutation لحفظ الفاتورة
+  const saveInvoiceMutation = useMutation({
+    mutationFn: async () => {
       const { error } = await supabase
         .from('sales')
         .update({
@@ -244,6 +256,12 @@ const SalesEdit = () => {
       
       if (error) throw error;
       
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['sales', id] });
+      
       toast({
         title: "تم بنجاح",
         description: "تم حفظ الفاتورة بنجاح",
@@ -252,16 +270,27 @@ const SalesEdit = () => {
       setTimeout(() => {
         navigate('/sales');
       }, 1500);
-    } catch (error) {
+    },
+    onError: (error) => {
       console.error('Error saving invoice:', error);
       toast({
         title: "خطأ",
         description: "حدث خطأ أثناء حفظ الفاتورة",
         variant: "destructive"
       });
-    } finally {
-      setLoading(false);
     }
+  });
+
+  const handleAddItem = () => {
+    addItemMutation.mutate();
+  };
+
+  const handleRemoveItem = (itemId: string, itemTotal: number) => {
+    removeItemMutation.mutate({ itemId, itemTotal });
+  };
+
+  const handleSaveInvoice = () => {
+    saveInvoiceMutation.mutate();
   };
 
   if (isLoadingInvoice) {
@@ -400,9 +429,15 @@ const SalesEdit = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleAddItem} disabled={loading || !selectedProduct}>
-                <Plus size={16} className="ml-1" />
-                إضافة
+              <Button onClick={handleAddItem} disabled={addItemMutation.isPending || !selectedProduct}>
+                {addItemMutation.isPending ? (
+                  <span>جاري الإضافة...</span>
+                ) : (
+                  <>
+                    <Plus size={16} className="ml-1" />
+                    إضافة
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -444,6 +479,7 @@ const SalesEdit = () => {
                           size="icon"
                           onClick={() => handleRemoveItem(item.id, item.total)}
                           className="text-red-500 hover:text-red-700 hover:bg-red-100"
+                          disabled={removeItemMutation.isPending}
                         >
                           <Trash2 size={16} />
                         </Button>
@@ -484,9 +520,9 @@ const SalesEdit = () => {
         </Button>
         <Button
           onClick={handleSaveInvoice}
-          disabled={loading}
+          disabled={saveInvoiceMutation.isPending}
         >
-          {loading ? (
+          {saveInvoiceMutation.isPending ? (
             <>
               <span className="animate-spin mr-1">⏳</span>
               جاري الحفظ...
