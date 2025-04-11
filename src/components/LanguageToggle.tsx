@@ -2,6 +2,7 @@
 import { Languages } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const LanguageToggle = () => {
   const [language, setLanguage] = useState("ar");
@@ -41,8 +42,16 @@ const LanguageToggle = () => {
       newValue: newLanguage
     }));
     
+    // Show toast notification
+    toast.success(newLanguage === "ar" ? "تم تغيير اللغة إلى العربية" : "Language changed to English", {
+      position: newLanguage === "ar" ? "top-left" : "top-right",
+      duration: 2000
+    });
+    
     // Reload the page to apply all language changes
-    window.location.reload();
+    setTimeout(() => {
+      window.location.reload();
+    }, 1000);
   };
 
   return (

@@ -7,13 +7,26 @@ const Index = () => {
   const [language, setLanguage] = useState("ar");
   
   useEffect(() => {
+    // Get initial language and set it
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
+    
+    // Set direction and language attribute on document
+    document.documentElement.dir = savedLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = savedLanguage;
+    
+    // Apply RTL class for Arabic
+    if (savedLanguage === "ar") {
+      document.documentElement.classList.add("rtl");
+    } else {
+      document.documentElement.classList.remove("rtl");
+    }
     
     // Listen for language changes
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "language") {
-        setLanguage(e.newValue || "ar");
+        const newLanguage = e.newValue || "ar";
+        setLanguage(newLanguage);
       }
     };
     
@@ -24,7 +37,7 @@ const Index = () => {
   const isRTL = language === "ar";
   
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className={`flex h-screen bg-gray-50 ${isRTL ? "rtl" : "ltr"}`}>
       <Sidebar />
       <main className={`flex-1 overflow-y-auto pb-10 ${isRTL ? "mr-64" : "ml-64"}`}>
         <Dashboard />
