@@ -58,7 +58,7 @@ const CompanySettings = ({ language, t }: TranslationProps) => {
   // تحديث البيانات المحلية عند استلام البيانات من قاعدة البيانات
   useEffect(() => {
     if (fetchedCompanyData) {
-      setCompanyData(fetchedCompanyData);
+      setCompanyData(fetchedCompanyData as CompanyData);
     }
   }, [fetchedCompanyData]);
 
@@ -126,15 +126,6 @@ const CompanySettings = ({ language, t }: TranslationProps) => {
     setIsUploading(true);
     
     try {
-      // تأكد من وجود حاوية التخزين
-      const { data: bucketExists } = await supabase.storage.getBucket('company_assets');
-      
-      if (!bucketExists) {
-        await supabase.storage.createBucket('company_assets', {
-          public: true,
-        });
-      }
-      
       // رفع الملف
       const { data, error } = await supabase.storage
         .from('company_assets')

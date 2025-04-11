@@ -35,9 +35,6 @@ const SalesEdit = () => {
     status: 'pending'
   });
 
-  // استخدام useQueryClient للتحديث بعد الحفظ
-  const queryClient = useQueryClient();
-
   // Fetch invoice data
   const { data: invoiceData, isLoading: isLoadingInvoice } = useQuery({
     queryKey: ['sales', id],
