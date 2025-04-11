@@ -32,6 +32,16 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
+    
+    // Listen for language changes in localStorage
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "language") {
+        setLanguage(e.newValue || "ar");
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
   
   const handleLogout = async () => {
@@ -71,14 +81,19 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   };
   
   const texts = language === "ar" ? menuItems.ar : menuItems.en;
+  const isRTL = language === "ar";
   
   return (
-    <div className={cn("h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col", language === "ar" ? "rtl" : "ltr", className)}>
+    <div className={cn(
+      "h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col", 
+      isRTL ? "rtl right-0" : "ltr left-0", 
+      className
+    )}>
       <div className="mb-6 px-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-white">
-          {language === "ar" ? "نظام ضياء" : "Dhiya System"}
+          {isRTL ? "نظام ضياء" : "Dhiya System"}
         </h1>
-        <div className="flex space-x-1 space-x-reverse">
+        <div className={`flex ${isRTL ? "space-x-1 space-x-reverse" : "space-x-1"}`}>
           <ThemeToggle />
           <LanguageToggle />
         </div>
@@ -100,9 +115,9 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
       
       <div className="pt-4 mt-auto border-t border-sidebar-border">
         <div className="px-4 py-2">
-          <div className="flex items-center space-x-3 space-x-reverse">
+          <div className={`flex items-center ${isRTL ? "space-x-3 space-x-reverse" : "space-x-3"}`}>
             <div className="h-8 w-8 rounded-full bg-sidebar-accent flex items-center justify-center">
-              <span className="text-white font-bold">{language === "ar" ? "ض" : "D"}</span>
+              <span className="text-white font-bold">{isRTL ? "ض" : "D"}</span>
             </div>
             <div>
               <p className="text-sm font-medium text-white">{texts.currentUser}</p>
@@ -112,9 +127,9 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
         </div>
         <button 
           onClick={handleLogout}
-          className="flex items-center px-4 py-2 text-sm mt-2 w-full text-white/70 hover:text-white"
+          className={`flex items-center px-4 py-2 text-sm mt-2 w-full text-white/70 hover:text-white ${isRTL ? "" : ""}`}
         >
-          <LogOut size={18} className={language === "ar" ? "ml-2" : "mr-2"} />
+          <LogOut size={18} className={isRTL ? "ml-2" : "mr-2"} />
           {texts.logout}
         </button>
       </div>
@@ -135,7 +150,19 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ icon, title, to, active }) =>
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
+    
+    // Listen for language changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "language") {
+        setLanguage(e.newValue || "ar");
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
+  
+  const isRTL = language === "ar";
   
   return (
     <li>
@@ -148,7 +175,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ icon, title, to, active }) =>
             : "text-sidebar-foreground/70 hover:bg-sidebar-accent/30"
         )}
       >
-        <span className={language === "ar" ? "ml-3" : "mr-3"}>{icon}</span>
+        <span className={isRTL ? "ml-3" : "mr-3"}>{icon}</span>
         {title}
       </Link>
     </li>

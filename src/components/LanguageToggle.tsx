@@ -35,6 +35,12 @@ const LanguageToggle = () => {
       document.documentElement.classList.remove("rtl");
     }
     
+    // Dispatch an event to notify other components about the language change
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'language',
+      newValue: newLanguage
+    }));
+    
     // Reload the page to apply all language changes
     window.location.reload();
   };
