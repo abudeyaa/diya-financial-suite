@@ -51,21 +51,68 @@ export const useUserManagement = () => {
       const { data: { user } } = await supabase.auth.getUser();
       
       if (user) {
+        // Use maybeSingle instead of single to handle cases where the user doesn't have an app_users record
         const { data, error } = await supabase
           .from('app_users')
           .select('*')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
         if (error) {
           throw error;
         }
 
-        setCurrentUser(data as AppUser);
-        setIsAdmin(data.role === 'admin');
+        // If user exists in app_users table
+        if (data) {
+          setCurrentUser(data as AppUser);
+          setIsAdmin(data.role === 'admin');
+        } else {
+          // User exists in auth but not in app_users table
+          // This might happen if the trigger didn't work properly
+          console.log('User found in auth but not in app_users table');
+          
+          // Create a temporary user object
+          const tempUser: AppUser = {
+            id: user.id,
+            email: user.email || '',
+            display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || null,
+            role: 'user', // Default to user role
+            created_at: null,
+            updated_at: null
+          };
+          
+          setCurrentUser(tempUser);
+          setIsAdmin(user.email === 'Abu.deyaa2019@gmail.com'); // Set as admin if it's the special email
+          
+          // Attempt to insert the user into app_users table
+          const { error: insertError } = await supabase
+            .from('app_users')
+            .insert({
+              id: user.id,
+              email: user.email,
+              display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || user.email,
+              role: user.email === 'Abu.deyaa2019@gmail.com' ? 'admin' : 'user'
+            });
+            
+          if (insertError) {
+            console.error('Error creating user record:', insertError);
+          } else {
+            // Refresh users list if we're an admin
+            if (user.email === 'Abu.deyaa2019@gmail.com') {
+              fetchUsers();
+            }
+          }
+        }
+      } else {
+        // No user logged in
+        setIsAdmin(false);
+        setCurrentUser(null);
       }
     } catch (error) {
       console.error('Error checking admin status:', error);
+      setIsLoading(false);
+    } finally {
+      setIsLoading(false);
     }
   };
 
