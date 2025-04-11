@@ -14,6 +14,10 @@ import {
   Store,
   TrendingUp
 } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SidebarProps {
   className?: string;
@@ -21,12 +25,21 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const location = useLocation();
+  const navigate = useNavigate();
+  
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate('/auth');
+  };
   
   return (
     <div className={cn("h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col rtl", className)}>
-      <div className="mb-8 px-4">
+      <div className="mb-6 px-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-white">نظام ضياء</h1>
-        <p className="text-xs text-white/70">لإدارة المالية والمخزون</p>
+        <div className="flex space-x-1 space-x-reverse">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </div>
       
       <nav className="flex-1">
@@ -55,7 +68,10 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
             </div>
           </div>
         </div>
-        <button className="flex items-center px-4 py-2 text-sm mt-2 w-full text-white/70 hover:text-white">
+        <button 
+          onClick={handleLogout}
+          className="flex items-center px-4 py-2 text-sm mt-2 w-full text-white/70 hover:text-white"
+        >
           <LogOut size={18} className="ml-2" />
           تسجيل الخروج
         </button>
