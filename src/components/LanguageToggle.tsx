@@ -1,5 +1,5 @@
 
-import { Globe } from "lucide-react";
+import { Languages } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -7,10 +7,18 @@ const LanguageToggle = () => {
   const [language, setLanguage] = useState("ar");
 
   useEffect(() => {
-    // تحقق من القيمة المخزنة في localStorage
+    // Check the stored language in localStorage
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
     document.documentElement.dir = savedLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = savedLanguage;
+    
+    // Apply RTL class for Arabic
+    if (savedLanguage === "ar") {
+      document.documentElement.classList.add("rtl");
+    } else {
+      document.documentElement.classList.remove("rtl");
+    }
   }, []);
 
   const toggleLanguage = () => {
@@ -18,6 +26,17 @@ const LanguageToggle = () => {
     setLanguage(newLanguage);
     localStorage.setItem("language", newLanguage);
     document.documentElement.dir = newLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = newLanguage;
+    
+    // Apply RTL class for Arabic
+    if (newLanguage === "ar") {
+      document.documentElement.classList.add("rtl");
+    } else {
+      document.documentElement.classList.remove("rtl");
+    }
+    
+    // Reload the page to apply all language changes
+    window.location.reload();
   };
 
   return (
@@ -28,7 +47,7 @@ const LanguageToggle = () => {
       className="text-sidebar-foreground/70 hover:text-white"
       title={language === "ar" ? "English" : "العربية"}
     >
-      <Globe size={18} />
+      <Languages size={18} />
     </Button>
   );
 };
