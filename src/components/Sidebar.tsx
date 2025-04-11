@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { Link, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   ShoppingCart, 
@@ -19,6 +20,8 @@ interface SidebarProps {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ className }) => {
+  const location = useLocation();
+  
   return (
     <div className={cn("h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col rtl", className)}>
       <div className="mb-8 px-4">
@@ -28,15 +31,15 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
       
       <nav className="flex-1">
         <ul className="space-y-2">
-          <SidebarItem icon={<LayoutDashboard size={20} />} title="لوحة التحكم" active />
-          <SidebarItem icon={<ShoppingCart size={20} />} title="المبيعات" />
-          <SidebarItem icon={<Store size={20} />} title="المشتريات" />
-          <SidebarItem icon={<Package size={20} />} title="المخزون" />
-          <SidebarItem icon={<Users size={20} />} title="العملاء والموردين" />
-          <SidebarItem icon={<CreditCard size={20} />} title="الحسابات" />
-          <SidebarItem icon={<TrendingUp size={20} />} title="الأصول والخصوم" />
-          <SidebarItem icon={<BarChart4 size={20} />} title="التقارير" />
-          <SidebarItem icon={<Settings size={20} />} title="الإعدادات" />
+          <SidebarItem icon={<LayoutDashboard size={20} />} title="لوحة التحكم" to="/" active={location.pathname === "/"} />
+          <SidebarItem icon={<ShoppingCart size={20} />} title="المبيعات" to="/sales" active={location.pathname.startsWith("/sales")} />
+          <SidebarItem icon={<Store size={20} />} title="المشتريات" to="/purchases" active={location.pathname.startsWith("/purchases")} />
+          <SidebarItem icon={<Package size={20} />} title="المخزون" to="/inventory" active={location.pathname.startsWith("/inventory")} />
+          <SidebarItem icon={<Users size={20} />} title="العملاء والموردين" to="/contacts" active={location.pathname.startsWith("/contacts")} />
+          <SidebarItem icon={<CreditCard size={20} />} title="الحسابات" to="/finance" active={location.pathname.startsWith("/finance")} />
+          <SidebarItem icon={<TrendingUp size={20} />} title="الأصول والخصوم" to="/assets" active={location.pathname.startsWith("/assets")} />
+          <SidebarItem icon={<BarChart4 size={20} />} title="التقارير" to="/reports" active={location.pathname.startsWith("/reports")} />
+          <SidebarItem icon={<Settings size={20} />} title="الإعدادات" to="/settings" active={location.pathname.startsWith("/settings")} />
         </ul>
       </nav>
       
@@ -64,14 +67,15 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
 interface SidebarItemProps {
   icon: React.ReactNode;
   title: string;
+  to: string;
   active?: boolean;
 }
 
-const SidebarItem: React.FC<SidebarItemProps> = ({ icon, title, active }) => {
+const SidebarItem: React.FC<SidebarItemProps> = ({ icon, title, to, active }) => {
   return (
     <li>
-      <a
-        href="#"
+      <Link
+        to={to}
         className={cn(
           "flex items-center p-3 text-sm rounded-lg",
           active 
@@ -81,7 +85,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ icon, title, active }) => {
       >
         <span className="ml-3">{icon}</span>
         {title}
-      </a>
+      </Link>
     </li>
   );
 };
