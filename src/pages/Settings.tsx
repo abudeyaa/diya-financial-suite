@@ -13,6 +13,30 @@ const Settings = () => {
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
+    
+    // ضمان تحديث الاتجاه عند تغيير الصفحة
+    document.documentElement.dir = savedLanguage === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = savedLanguage;
+    
+    // تطبيق فئة RTL للعربية
+    if (savedLanguage === "ar") {
+      document.documentElement.classList.add("rtl");
+      document.documentElement.classList.remove("ltr");
+    } else {
+      document.documentElement.classList.add("ltr");
+      document.documentElement.classList.remove("rtl");
+    }
+    
+    // الاستماع لتغييرات اللغة
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "language") {
+        const newLanguage = e.newValue || "ar";
+        setLanguage(newLanguage);
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
   
   const t = useTranslations(language);
