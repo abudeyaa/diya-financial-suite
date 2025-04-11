@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserRole } from '@/hooks/useUserManagement';
+import { AlertCircle } from 'lucide-react';
 
 interface UserFormProps {
   onSubmit: (data: UserFormData) => void;
@@ -99,11 +100,14 @@ const UserForm: React.FC<UserFormProps> = ({
     }
   };
 
+  // Special handling for main admin
+  const isMainDeveloper = initialData.email === 'Abu.deyaa2019@gmail.com';
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="email">
-          {t.email}
+          {t.email} {isMainDeveloper && <span className="text-amber-500">({language === 'ar' ? 'المطور الرئيسي' : 'Main Developer'})</span>}
         </Label>
         <Input
           id="email"
@@ -115,7 +119,10 @@ const UserForm: React.FC<UserFormProps> = ({
           className={errors.email ? 'border-red-500' : ''}
         />
         {errors.email && (
-          <p className="text-sm text-red-500">{errors.email}</p>
+          <div className="flex items-center text-sm text-red-500 mt-1">
+            <AlertCircle size={14} className="mr-1" />
+            <p>{errors.email}</p>
+          </div>
         )}
       </div>
       
@@ -133,7 +140,10 @@ const UserForm: React.FC<UserFormProps> = ({
             className={errors.password ? 'border-red-500' : ''}
           />
           {errors.password && (
-            <p className="text-sm text-red-500">{errors.password}</p>
+            <div className="flex items-center text-sm text-red-500 mt-1">
+              <AlertCircle size={14} className="mr-1" />
+              <p>{errors.password}</p>
+            </div>
           )}
         </div>
       )}
@@ -151,7 +161,10 @@ const UserForm: React.FC<UserFormProps> = ({
           className={errors.display_name ? 'border-red-500' : ''}
         />
         {errors.display_name && (
-          <p className="text-sm text-red-500">{errors.display_name}</p>
+          <div className="flex items-center text-sm text-red-500 mt-1">
+            <AlertCircle size={14} className="mr-1" />
+            <p>{errors.display_name}</p>
+          </div>
         )}
       </div>
       
@@ -162,6 +175,7 @@ const UserForm: React.FC<UserFormProps> = ({
         <Select 
           value={formData.role} 
           onValueChange={handleRoleChange}
+          disabled={isMainDeveloper} // Disable role change for main developer
         >
           <SelectTrigger id="role">
             <SelectValue placeholder={t.selectRole} />
@@ -171,9 +185,16 @@ const UserForm: React.FC<UserFormProps> = ({
             <SelectItem value="user">{t.user}</SelectItem>
           </SelectContent>
         </Select>
+        {isMainDeveloper && (
+          <p className="text-xs text-amber-500 mt-1">
+            {language === 'ar' 
+              ? 'لا يمكن تغيير دور المطور الرئيسي' 
+              : 'Main developer role cannot be changed'}
+          </p>
+        )}
       </div>
       
-      <div className="flex justify-end space-x-2">
+      <div className="flex justify-end space-x-2 pt-4">
         <Button 
           type="button" 
           variant="outline" 
