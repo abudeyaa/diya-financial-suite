@@ -62,6 +62,13 @@ const UserSettings = ({ language, t }: TranslationProps) => {
   const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Add debug logging
+  useEffect(() => {
+    console.log("Current user in UserSettings:", currentUser);
+    console.log("isAdmin status:", isAdmin);
+    console.log("Users list:", users);
+  }, [currentUser, isAdmin, users]);
+
   const handleRefreshUsers = async () => {
     if (isAdmin) {
       setIsRefreshing(true);
@@ -87,6 +94,8 @@ const UserSettings = ({ language, t }: TranslationProps) => {
         duration: 3000,
       });
       setIsAddUserOpen(false);
+      // Refresh the user list
+      fetchUsers();
     } else {
       toast({
         title: language === 'ar' ? 'فشل في إضافة المستخدم' : 'Failed to add user',
@@ -204,7 +213,13 @@ const UserSettings = ({ language, t }: TranslationProps) => {
     );
   }
 
-  if (!isAdmin && !currentUser) {
+  // Special case for main developer
+  const isMainDeveloper = currentUser?.email?.toLowerCase() === 'abu.deyaa2019@gmail.com';
+
+  // If we have the main developer but isAdmin is false, force it to true
+  const effectiveIsAdmin = isMainDeveloper ? true : isAdmin;
+
+  if (!effectiveIsAdmin && !currentUser) {
     return (
       <div className="p-6 text-center">
         <h3 className="text-lg font-semibold">
@@ -226,7 +241,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
           <h2 className="text-lg font-semibold">{t.userManagement}</h2>
           
           <div className="flex space-x-2">
-            {isAdmin && (
+            {effectiveIsAdmin && (
               <>
                 <Button
                   variant="outline"
@@ -283,7 +298,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
                 <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
                   {t.dateCreated}
                 </TableHead>
-                {isAdmin && (
+                {effectiveIsAdmin && (
                   <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
                     {t.actions}
                   </TableHead>
@@ -291,7 +306,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isAdmin ? (
+              {effectiveIsAdmin ? (
                 users.length > 0 ? (
                   users.map((user) => (
                     <TableRow key={user.id}>
@@ -300,7 +315,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
                       </TableCell>
                       <TableCell className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-500">{user.email}</div>
-                        {user.email === 'Abu.deyaa2019@gmail.com' && (
+                        {user.email?.toLowerCase() === 'abu.deyaa2019@gmail.com' && (
                           <Badge className="mt-1" variant="outline">
                             {language === 'ar' ? 'المطور الرئيسي' : 'Main Developer'}
                           </Badge>
@@ -347,7 +362,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
                           </Button>
                           
                           {/* Don't allow deleting yourself or the main developer */}
-                          {user.id !== currentUser?.id && user.email !== 'Abu.deyaa2019@gmail.com' && (
+                          {user.id !== currentUser?.id && user.email?.toLowerCase() !== 'abu.deyaa2019@gmail.com' && (
                             <Button 
                               variant="ghost"
                               size="sm"
