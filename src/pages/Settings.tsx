@@ -6,9 +6,15 @@ import GeneralSettings from '../components/settings/GeneralSettings';
 import CompanySettings from '../components/settings/CompanySettings';
 import UserSettings from '../components/settings/UserSettings';
 import BackupSettings from '../components/settings/BackupSettings';
+import { Button } from '@/components/ui/button';
+import { Users, ShieldCheck } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 
 const Settings = () => {
   const [language, setLanguage] = useState("ar");
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const defaultTab = searchParams.get('tab') || 'general';
 
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
@@ -47,7 +53,7 @@ const Settings = () => {
         <h1 className="text-2xl font-bold">{t.settings}</h1>
       </div>
 
-      <Tabs defaultValue="general">
+      <Tabs defaultValue={defaultTab}>
         <TabsList className="mb-6">
           <TabsTrigger value="general">{t.general}</TabsTrigger>
           <TabsTrigger value="company">{t.company}</TabsTrigger>
@@ -65,6 +71,20 @@ const Settings = () => {
           </TabsContent>
           
           <TabsContent value="users">
+            <div className="mb-4 flex justify-end space-x-4">
+              <Link to="/roles">
+                <Button variant="outline" className="flex items-center">
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  {language === 'ar' ? 'إدارة الأدوار والصلاحيات' : 'Manage Roles & Permissions'}
+                </Button>
+              </Link>
+              <Link to="/create-admin">
+                <Button variant="outline" className="flex items-center">
+                  <Users className="mr-2 h-4 w-4" />
+                  {language === 'ar' ? 'إنشاء مستخدم مدير' : 'Create Admin User'}
+                </Button>
+              </Link>
+            </div>
             <UserSettings language={language} t={t} />
           </TabsContent>
           
