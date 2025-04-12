@@ -18,9 +18,13 @@ import CreateAdminUser from './pages/CreateAdminUser';
 import NotFound from './pages/NotFound';
 import Auth from './pages/Auth';
 import { AuthProvider } from './contexts/AuthContext';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Base CSS Variables
 import { Toaster } from './components/ui/toaster';
+
+// Create a client for React Query
+const queryClient = new QueryClient();
 
 function App() {
   const [language, setLanguage] = useState<string>("ar");
@@ -66,32 +70,34 @@ function App() {
 
   return (
     <div className="app">
-      <AuthProvider>
-        <Router>
-          <div className="flex h-full">
-            <Sidebar />
-            <main className="flex-1 overflow-auto">
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/inventory" element={<Inventory />} />
-                <Route path="/sales" element={<Sales />} />
-                <Route path="/sales/:id" element={<SalesEdit />} />
-                <Route path="/purchases" element={<Purchases />} />
-                <Route path="/contacts" element={<Contacts />} />
-                <Route path="/finance" element={<Finance />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/assets" element={<Assets />} />
-                <Route path="/roles" element={<RoleManagement />} />
-                <Route path="/create-admin" element={<CreateAdminUser />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-          </div>
-        </Router>
-        <Toaster />
-      </AuthProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Router>
+            <div className="flex h-full">
+              <Sidebar />
+              <main className="flex-1 overflow-auto">
+                <Routes>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/inventory" element={<Inventory />} />
+                  <Route path="/sales" element={<Sales />} />
+                  <Route path="/sales/:id" element={<SalesEdit />} />
+                  <Route path="/purchases" element={<Purchases />} />
+                  <Route path="/contacts" element={<Contacts />} />
+                  <Route path="/finance" element={<Finance />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/assets" element={<Assets />} />
+                  <Route path="/roles" element={<RoleManagement />} />
+                  <Route path="/create-admin" element={<CreateAdminUser />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </main>
+            </div>
+          </Router>
+          <Toaster />
+        </AuthProvider>
+      </QueryClientProvider>
     </div>
   );
 }
