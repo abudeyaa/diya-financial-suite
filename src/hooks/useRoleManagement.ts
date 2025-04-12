@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,23 +65,22 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      try {
-        const { data, error } = await supabase.rpc('is_admin');
+      // Use direct query instead of RPC call to avoid recursion
+      const { data, error } = await supabase
+        .from('app_users')
+        .select('role')
+        .eq('id', session.user.id)
+        .single();
         
-        if (error) {
-          console.error('Error checking admin status:', error);
-          if (!isMainDeveloperEmail(session.user.email)) {
-            setIsAdmin(false);
-          }
-          return false;
-        }
-        
-        setIsAdmin(!!data);
-        return !!data;
-      } catch (rpcError: any) {
-        console.error('Error in RPC admin check:', rpcError);
-        return isMainDeveloperEmail(session.user.email);
+      if (error) {
+        console.error('Error checking admin status:', error);
+        setIsAdmin(false);
+        return false;
       }
+        
+      const userIsAdmin = data?.role === 'admin';
+      setIsAdmin(userIsAdmin);
+      return userIsAdmin;
     } catch (error: any) {
       console.error('Error in checkIsAdmin:', error);
       setIsAdmin(false);
@@ -95,25 +95,38 @@ export const useRoleManagement = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
-      if (!isMD) {
+      if (isMD) {
+        // Main developer bypass - fetch all roles directly
+        const { data, error } = await supabase
+          .from('roles')
+          .select('*')
+          .order('name');
+          
+        if (error) {
+          throw error;
+        }
+        
+        setRoles(data || []);
+      } else {
+        // For regular users, check admin status first
         const isUserAdmin = await checkIsAdmin();
         if (!isUserAdmin) {
           setRoles([]);
           setIsLoading(false);
           return;
         }
-      }
-      
-      const { data, error } = await supabase
-        .from('roles')
-        .select('*')
-        .order('name');
         
-      if (error) {
-        throw error;
+        const { data, error } = await supabase
+          .from('roles')
+          .select('*')
+          .order('name');
+          
+        if (error) {
+          throw error;
+        }
+        
+        setRoles(data || []);
       }
-      
-      setRoles(data || []);
     } catch (error: any) {
       console.error('Error fetching roles:', error);
       toast({
@@ -134,26 +147,40 @@ export const useRoleManagement = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
-      if (!isMD) {
+      if (isMD) {
+        // Main developer bypass - fetch all permissions directly
+        const { data, error } = await supabase
+          .from('permissions')
+          .select('*')
+          .order('module', { ascending: true })
+          .order('name', { ascending: true });
+          
+        if (error) {
+          throw error;
+        }
+        
+        setPermissions(data || []);
+      } else {
+        // For regular users, check admin status first
         const isUserAdmin = await checkIsAdmin();
         if (!isUserAdmin) {
           setPermissions([]);
           setIsLoading(false);
           return;
         }
-      }
-      
-      const { data, error } = await supabase
-        .from('permissions')
-        .select('*')
-        .order('module', { ascending: true })
-        .order('name', { ascending: true });
         
-      if (error) {
-        throw error;
+        const { data, error } = await supabase
+          .from('permissions')
+          .select('*')
+          .order('module', { ascending: true })
+          .order('name', { ascending: true });
+          
+        if (error) {
+          throw error;
+        }
+        
+        setPermissions(data || []);
       }
-      
-      setPermissions(data || []);
     } catch (error: any) {
       console.error('Error fetching permissions:', error);
       toast({

@@ -39,6 +39,85 @@ import { Plus, Pencil, Trash2, Check, X, RefreshCw } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useUserManagement } from '@/hooks/useUserManagement';
 import { supabase } from '@/integrations/supabase/client';
+import { useTranslations } from '@/components/settings/TranslationService';
+
+// Arabic translations for Role Management page
+const roleTranslations = {
+  ar: {
+    roleManagement: 'إدارة الأدوار',
+    accessDenied: 'تم رفض الوصول',
+    permissionDenied: 'ليس لديك إذن للوصول إلى إدارة الأدوار.',
+    adminOnly: 'المسؤولون فقط يمكنهم إدارة الأدوار والأذونات.',
+    refresh: 'تحديث',
+    addRole: 'إضافة دور',
+    createNewRole: 'إنشاء دور جديد',
+    editRole: 'تحرير الدور',
+    updateRoleDetails: 'تحديث تفاصيل الدور.',
+    enterRoleDetails: 'أدخل تفاصيل الدور الجديد.',
+    roleName: 'اسم الدور',
+    description: 'الوصف (اختياري)',
+    cancel: 'إلغاء',
+    create: 'إنشاء',
+    update: 'تحديث',
+    processing: 'جاري المعالجة...',
+    roles: 'الأدوار',
+    permissions: 'الصلاحيات',
+    manageRoles: 'إدارة الأدوار',
+    createEditDelete: 'إنشاء وتحرير وحذف الأدوار، وتكوين أذوناتها.',
+    name: 'الاسم',
+    created: 'تاريخ الإنشاء',
+    actions: 'الإجراءات',
+    noRoles: 'لم يتم العثور على أدوار. قم بإنشاء دور جديد للبدء.',
+    noDescription: 'لا يوجد وصف',
+    delete: 'حذف',
+    areYouSure: 'هل أنت متأكد؟',
+    deleteWarning: 'لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف الدور "{name}" نهائيًا وإزالته من أي مستخدمين لديهم هذا الدور.',
+    permissionsFor: 'صلاحيات "{name}"',
+    selectPermissions: 'حدد الأذونات التي يجب أن يمتلكها هذا الدور.',
+    done: 'تم',
+    allPermissions: 'جميع الصلاحيات',
+    viewPermissions: 'عرض جميع الصلاحيات المتاحة في النظام.',
+    noPermissions: 'لم يتم العثور على صلاحيات.',
+    unknown: 'غير معروف'
+  },
+  en: {
+    roleManagement: 'Role Management',
+    accessDenied: 'Access Denied',
+    permissionDenied: 'You do not have permission to access role management.',
+    adminOnly: 'Only administrators can manage roles and permissions.',
+    refresh: 'Refresh',
+    addRole: 'Add Role',
+    createNewRole: 'Create New Role',
+    editRole: 'Edit Role',
+    updateRoleDetails: 'Update the role details below.',
+    enterRoleDetails: 'Enter details for the new role.',
+    roleName: 'Role Name',
+    description: 'Description (Optional)',
+    cancel: 'Cancel',
+    create: 'Create',
+    update: 'Update',
+    processing: 'Processing...',
+    roles: 'Roles',
+    permissions: 'Permissions',
+    manageRoles: 'Manage Roles',
+    createEditDelete: 'Create, edit and delete roles, and configure their permissions.',
+    name: 'Name',
+    created: 'Created',
+    actions: 'Actions',
+    noRoles: 'No roles found. Create a new role to get started.',
+    noDescription: 'No description',
+    delete: 'Delete',
+    areYouSure: 'Are you sure?',
+    deleteWarning: 'This action cannot be undone. This will permanently delete the role "{name}" and remove it from any users who have it.',
+    permissionsFor: 'Permissions for "{name}"',
+    selectPermissions: 'Select the permissions this role should have.',
+    done: 'Done',
+    allPermissions: 'Permissions',
+    viewPermissions: 'View all available permissions in the system.',
+    noPermissions: 'No permissions found.',
+    unknown: 'Unknown'
+  }
+};
 
 const RoleManagement = () => {
   const {
@@ -59,7 +138,7 @@ const RoleManagement = () => {
 
   const { users } = useUserManagement();
   const [mainDevOverride, setMainDevOverride] = useState(false);
-
+  const [language, setLanguage] = useState("ar");
   const [selectedTab, setSelectedTab] = useState('roles');
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [selectedPermissions, setSelectedPermissions] = useState<Record<string, boolean>>({});
@@ -71,6 +150,25 @@ const RoleManagement = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [permissionsByModule, setPermissionsByModule] = useState<Record<string, Permission[]>>({});
+
+  const systemTranslations = useTranslations(language);
+  const t = roleTranslations[language as keyof typeof roleTranslations];
+
+  // Load saved language from localStorage
+  useEffect(() => {
+    const savedLanguage = localStorage.getItem("language") || "ar";
+    setLanguage(savedLanguage);
+    
+    // Listen for language changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "language") {
+        setLanguage(e.newValue || "ar");
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
 
   // Special check for the main developer email
   useEffect(() => {
@@ -209,51 +307,55 @@ const RoleManagement = () => {
       <div className="container mx-auto px-4 py-8">
         <Card>
           <CardHeader>
-            <CardTitle>Access Denied</CardTitle>
+            <CardTitle>{t.accessDenied}</CardTitle>
             <CardDescription>
-              You do not have permission to access role management.
+              {t.permissionDenied}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p>Only administrators can manage roles and permissions.</p>
+            <p>{t.adminOnly}</p>
           </CardContent>
         </Card>
       </div>
     );
   }
 
+  const getFormattedDate = (dateStr: string | null) => {
+    if (!dateStr) return t.unknown;
+    return new Date(dateStr).toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US');
+  };
+
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className={`container mx-auto px-4 py-8 ${language === "ar" ? "rtl" : "ltr"}`}>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Role Management</h1>
+        <h1 className="text-3xl font-bold">{t.roleManagement}</h1>
         <div className="flex space-x-2">
           <Button 
             variant="outline" 
             onClick={handleRefresh}
             disabled={isRefreshing}
+            className={language === "ar" ? "space-x-reverse mr-2" : ""}
           >
-            <RefreshCw size={16} className={isRefreshing ? 'animate-spin mr-2' : 'mr-2'} />
-            Refresh
+            <RefreshCw size={16} className={isRefreshing ? `animate-spin ${language === "ar" ? "ml-2" : "mr-2"}` : language === "ar" ? "ml-2" : "mr-2"} />
+            {t.refresh}
           </Button>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus size={16} className="mr-2" />
-                Add Role
+              <Button className={language === "ar" ? "space-x-reverse" : ""}>
+                <Plus size={16} className={language === "ar" ? "ml-2" : "mr-2"} />
+                {t.addRole}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{selectedRole ? 'Edit Role' : 'Create New Role'}</DialogTitle>
+                <DialogTitle>{selectedRole ? t.editRole : t.createNewRole}</DialogTitle>
                 <DialogDescription>
-                  {selectedRole 
-                    ? 'Update the role details below.' 
-                    : 'Enter details for the new role.'}
+                  {selectedRole ? t.updateRoleDetails : t.enterRoleDetails}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Role Name</Label>
+                  <Label htmlFor="name">{t.roleName}</Label>
                   <Input
                     id="name"
                     value={newRoleName}
@@ -261,7 +363,7 @@ const RoleManagement = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description (Optional)</Label>
+                  <Label htmlFor="description">{t.description}</Label>
                   <Textarea
                     id="description"
                     value={newRoleDescription}
@@ -275,13 +377,13 @@ const RoleManagement = () => {
                   variant="outline" 
                   onClick={() => setIsDialogOpen(false)}
                 >
-                  Cancel
+                  {t.cancel}
                 </Button>
                 <Button 
                   onClick={selectedRole ? handleUpdateRole : handleCreateRole}
                   disabled={isCreating || !newRoleName.trim()}
                 >
-                  {isCreating ? 'Processing...' : selectedRole ? 'Update' : 'Create'}
+                  {isCreating ? t.processing : selectedRole ? t.update : t.create}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -291,16 +393,16 @@ const RoleManagement = () => {
 
       <Tabs defaultValue="roles" value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList className="mb-6">
-          <TabsTrigger value="roles">Roles</TabsTrigger>
-          <TabsTrigger value="permissions">Permissions</TabsTrigger>
+          <TabsTrigger value="roles">{t.roles}</TabsTrigger>
+          <TabsTrigger value="permissions">{t.permissions}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="roles">
           <Card>
             <CardHeader>
-              <CardTitle>Manage Roles</CardTitle>
+              <CardTitle>{t.manageRoles}</CardTitle>
               <CardDescription>
-                Create, edit and delete roles, and configure their permissions.
+                {t.createEditDelete}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -312,37 +414,35 @@ const RoleManagement = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t.name}</TableHead>
+                      <TableHead>{t.description}</TableHead>
+                      <TableHead>{t.created}</TableHead>
+                      <TableHead className={language === "ar" ? "text-left" : "text-right"}>{t.actions}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {roles.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-8 text-gray-500">
-                          No roles found. Create a new role to get started.
+                          {t.noRoles}
                         </TableCell>
                       </TableRow>
                     ) : (
                       roles.map((role) => (
                         <TableRow key={role.id}>
                           <TableCell className="font-medium">{role.name}</TableCell>
-                          <TableCell>{role.description || 'No description'}</TableCell>
+                          <TableCell>{role.description || t.noDescription}</TableCell>
                           <TableCell>
-                            {role.created_at 
-                              ? new Date(role.created_at).toLocaleDateString() 
-                              : 'Unknown'}
+                            {getFormattedDate(role.created_at)}
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end space-x-2">
+                          <TableCell className={language === "ar" ? "text-left" : "text-right"}>
+                            <div className={`flex ${language === "ar" ? "justify-start" : "justify-end"} space-x-2 ${language === "ar" ? "space-x-reverse" : ""}`}>
                               <Button 
                                 variant="outline" 
                                 size="sm"
                                 onClick={() => handleOpenPermissions(role)}
                               >
-                                Permissions
+                                {t.permissions}
                               </Button>
                               <Button 
                                 variant="ghost" 
@@ -377,9 +477,9 @@ const RoleManagement = () => {
         <TabsContent value="permissions">
           <Card>
             <CardHeader>
-              <CardTitle>Permissions</CardTitle>
+              <CardTitle>{t.allPermissions}</CardTitle>
               <CardDescription>
-                View all available permissions in the system.
+                {t.viewPermissions}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -391,7 +491,7 @@ const RoleManagement = () => {
                 <div className="space-y-8">
                   {Object.keys(permissionsByModule).length === 0 ? (
                     <div className="text-center py-8 text-gray-500">
-                      No permissions found.
+                      {t.noPermissions}
                     </div>
                   ) : (
                     Object.entries(permissionsByModule).map(([module, modulePermissions]) => (
@@ -405,7 +505,7 @@ const RoleManagement = () => {
                               </CardHeader>
                               <CardContent className="pb-2">
                                 <p className="text-sm text-gray-500">
-                                  {permission.description || 'No description'}
+                                  {permission.description || t.noDescription}
                                 </p>
                               </CardContent>
                             </Card>
@@ -425,19 +525,18 @@ const RoleManagement = () => {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>{t.areYouSure}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the 
-              role "{selectedRole?.name}" and remove it from any users who have it.
+              {t.deleteWarning.replace("{name}", selectedRole?.name || "")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteRole}
               className="bg-red-600 hover:bg-red-700 text-white"
             >
-              Delete
+              {t.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -447,9 +546,9 @@ const RoleManagement = () => {
       <Dialog open={isPermissionsDialogOpen} onOpenChange={setIsPermissionsDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Permissions for "{selectedRole?.name}"</DialogTitle>
+            <DialogTitle>{t.permissionsFor.replace("{name}", selectedRole?.name || "")}</DialogTitle>
             <DialogDescription>
-              Select the permissions this role should have.
+              {t.selectPermissions}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-6 py-4">
@@ -464,7 +563,7 @@ const RoleManagement = () => {
                     const isSelected = !!rolePermission;
                     
                     return (
-                      <div key={permission.id} className="flex items-start space-x-3">
+                      <div key={permission.id} className={`flex items-start space-x-3 ${language === "ar" ? "space-x-reverse" : ""}`}>
                         <Checkbox 
                           id={`permission-${permission.id}`}
                           checked={isSelected}
@@ -480,7 +579,7 @@ const RoleManagement = () => {
                             {permission.name}
                           </label>
                           <p className="text-sm text-gray-500">
-                            {permission.description || 'No description'}
+                            {permission.description || t.noDescription}
                           </p>
                         </div>
                       </div>
@@ -495,7 +594,7 @@ const RoleManagement = () => {
               variant="outline"
               onClick={() => setIsPermissionsDialogOpen(false)}
             >
-              Done
+              {t.done}
             </Button>
           </DialogFooter>
         </DialogContent>
