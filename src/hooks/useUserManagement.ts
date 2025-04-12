@@ -60,65 +60,103 @@ export const useUserManagement = () => {
         return;
       }
 
-      // Try to get user from app_users table
-      const { data, error } = await supabase
-        .from('app_users')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Error fetching user from app_users:', error);
-        throw error;
-      }
-
-      // If user exists in app_users table
-      if (data) {
-        setCurrentUser(data as AppUser);
-        const isUserAdmin = data.role === 'admin';
-        setIsAdmin(isUserAdmin);
-        
-        // If user is admin, fetch all users
-        if (isUserAdmin) {
-          await fetchUsers();
-        }
-      } else {
-        // User exists in auth but not in app_users table
-        console.log('User found in auth but not in app_users table:', user.email);
-        
-        // Create a temporary user object
+      // Special case for the main developer account
+      const isMainDeveloper = user.email === 'Abu.deyaa2019@gmail.com' || 
+                             user.email === 'abu.deyaa2019@gmail.com';
+      
+      if (isMainDeveloper) {
+        // For the main developer, set admin status directly without checking database
         const tempUser: AppUser = {
           id: user.id,
           email: user.email || '',
-          display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || null,
-          role: user.email === 'Abu.deyaa2019@gmail.com' ? 'admin' : 'user',
+          display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || user.email,
+          role: 'admin',
           created_at: null,
           updated_at: null
         };
         
         setCurrentUser(tempUser);
-        const isUserAdmin = user.email === 'Abu.deyaa2019@gmail.com';
-        setIsAdmin(isUserAdmin);
+        setIsAdmin(true);
         
-        // Attempt to insert the user into app_users table
-        const { error: insertError } = await supabase
+        // Fetch all users for the admin
+        await fetchUsers();
+        
+        // Try to update or insert the user record in app_users table
+        const { error: upsertError } = await supabase
           .from('app_users')
-          .insert({
+          .upsert({
             id: user.id,
             email: user.email,
-            display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || user.email,
-            role: isUserAdmin ? 'admin' : 'user'
+            display_name: tempUser.display_name,
+            role: 'admin'
           });
           
-        if (insertError) {
-          console.error('Error creating user record:', insertError);
-        } else {
-          console.log('Successfully inserted user into app_users table');
-          // Refresh users list if we're an admin
+        if (upsertError) {
+          console.error('Error updating admin user record:', upsertError);
+        }
+        
+        setIsLoading(false);
+        return;
+      }
+      
+      // For other users, check the database
+      try {
+        // Get user info from app_users table
+        const { data, error } = await supabase
+          .from('app_users')
+          .select('*')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error) {
+          console.error('Error fetching user from app_users:', error);
+          throw error;
+        }
+
+        // If user exists in app_users table
+        if (data) {
+          setCurrentUser(data as AppUser);
+          const isUserAdmin = data.role === 'admin';
+          setIsAdmin(isUserAdmin);
+          
+          // If user is admin, fetch all users
           if (isUserAdmin) {
             await fetchUsers();
           }
+        } else {
+          // User exists in auth but not in app_users table
+          console.log('User found in auth but not in app_users table:', user.email);
+          
+          // Create a temporary user object
+          const tempUser: AppUser = {
+            id: user.id,
+            email: user.email || '',
+            display_name: user.user_metadata?.full_name || user.user_metadata?.display_name || user.email,
+            role: 'user', // Default role
+            created_at: null,
+            updated_at: null
+          };
+          
+          setCurrentUser(tempUser);
+          setIsAdmin(false);
+          
+          // Attempt to insert the user into app_users table
+          const { error: insertError } = await supabase
+            .from('app_users')
+            .insert({
+              id: user.id,
+              email: user.email,
+              display_name: tempUser.display_name,
+              role: tempUser.role
+            });
+            
+          if (insertError) {
+            console.error('Error creating user record:', insertError);
+          }
         }
+      } catch (error) {
+        console.error('Error checking user status:', error);
+        setIsAdmin(false);
       }
     } catch (error: any) {
       console.error('Error checking admin status:', error);
