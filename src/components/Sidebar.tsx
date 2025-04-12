@@ -19,6 +19,7 @@ import LanguageToggle from './LanguageToggle';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SidebarProps {
   className?: string;
@@ -28,6 +29,7 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [language, setLanguage] = useState("ar");
+  const { user } = useAuth();
   
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
@@ -80,12 +82,15 @@ const Sidebar: React.FC<SidebarProps> = ({ className }) => {
     }
   };
   
+  // If no user is logged in, don't render the sidebar
+  if (!user) return null;
+  
   const texts = language === "ar" ? menuItems.ar : menuItems.en;
   const isRTL = language === "ar";
   
   return (
     <div className={cn(
-      "h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col", 
+      "h-screen bg-sidebar fixed w-64 py-4 px-3 flex flex-col z-10", 
       isRTL ? "rtl right-0" : "ltr left-0", 
       className
     )}>

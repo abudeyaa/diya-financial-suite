@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,9 +14,74 @@ const Auth = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn } = useAuth();
+  const [language, setLanguage] = useState('ar');
+  const { signIn, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  
+  useEffect(() => {
+    // Check if user is already logged in
+    if (user) {
+      navigate('/');
+    }
+    
+    // Get language preference
+    const savedLanguage = localStorage.getItem("language") || "ar";
+    setLanguage(savedLanguage);
+  }, [user, navigate]);
+  
+  const isRTL = language === 'ar';
+  
+  const texts = {
+    ar: {
+      welcome: "مرحباً بك",
+      signInDescription: "قم بتسجيل الدخول للوصول إلى حسابك",
+      signIn: "تسجيل الدخول",
+      signUp: "إنشاء حساب",
+      email: "البريد الإلكتروني",
+      password: "كلمة المرور",
+      fullName: "الاسم الكامل",
+      emailPlaceholder: "أدخل البريد الإلكتروني",
+      passwordPlaceholder: "أدخل كلمة المرور",
+      namePlaceholder: "أدخل الاسم الكامل",
+      signingIn: "جاري تسجيل الدخول...",
+      signingUp: "جاري إنشاء الحساب...",
+      termsText: "بالاستمرار، أنت توافق على شروط الخدمة وسياسة الخصوصية",
+      errors: {
+        missingFields: "الرجاء إدخال البريد الإلكتروني وكلمة المرور",
+        loginFailed: "فشل في تسجيل الدخول",
+        signupNotImplemented: "ميزة التسجيل غير متاحة في هذا العرض التجريبي"
+      },
+      success: {
+        loggedIn: "تم تسجيل الدخول بنجاح"
+      }
+    },
+    en: {
+      welcome: "Welcome",
+      signInDescription: "Sign in to access your account",
+      signIn: "Sign In",
+      signUp: "Sign Up",
+      email: "Email",
+      password: "Password",
+      fullName: "Full Name",
+      emailPlaceholder: "Enter email address",
+      passwordPlaceholder: "Enter password",
+      namePlaceholder: "Enter full name",
+      signingIn: "Signing in...",
+      signingUp: "Signing up...",
+      termsText: "By continuing, you agree to our Terms of Service and Privacy Policy.",
+      errors: {
+        missingFields: "Please enter both email and password",
+        loginFailed: "Failed to sign in",
+        signupNotImplemented: "Sign up feature is not implemented in this demo"
+      },
+      success: {
+        loggedIn: "Successfully signed in"
+      }
+    }
+  };
+  
+  const t = isRTL ? texts.ar : texts.en;
   
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +89,7 @@ const Auth = () => {
     if (!email || !password) {
       toast({
         title: 'Error',
-        description: 'Please enter both email and password',
+        description: t.errors.missingFields,
         variant: 'destructive',
       });
       return;
@@ -38,20 +103,20 @@ const Auth = () => {
       if (result.success) {
         toast({
           title: 'Success',
-          description: 'Successfully signed in',
+          description: t.success.loggedIn,
         });
         navigate('/');
       } else {
         toast({
           title: 'Error',
-          description: result.error || 'Failed to sign in',
+          description: result.error || t.errors.loginFailed,
           variant: 'destructive',
         });
       }
     } catch (error: any) {
       toast({
         title: 'Error',
-        description: error.message || 'An unexpected error occurred',
+        description: error.message || t.errors.loginFailed,
         variant: 'destructive',
       });
     } finally {
@@ -65,7 +130,7 @@ const Auth = () => {
     // This is just a placeholder - actual signup would be implemented in a real system
     toast({
       title: 'Info',
-      description: 'Sign up feature is not implemented in this demo',
+      description: t.errors.signupNotImplemented,
     });
   };
   
@@ -73,43 +138,45 @@ const Auth = () => {
     <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl text-center">Welcome</CardTitle>
+          <CardTitle className="text-2xl text-center">{t.welcome}</CardTitle>
           <CardDescription className="text-center">
-            Sign in to access your account
+            {t.signInDescription}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2 mb-6">
-              <TabsTrigger value="signin">Sign In</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              <TabsTrigger value="signin">{t.signIn}</TabsTrigger>
+              <TabsTrigger value="signup">{t.signUp}</TabsTrigger>
             </TabsList>
             
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t.email}</Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="Email address"
+                    placeholder={t.emailPlaceholder}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
+                    dir="ltr"
                   />
                 </div>
                 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="password">Password</Label>
+                    <Label htmlFor="password">{t.password}</Label>
                   </div>
                   <Input
                     id="password"
                     type="password"
-                    placeholder="Password"
+                    placeholder={t.passwordPlaceholder}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    dir="ltr"
                   />
                 </div>
                 
@@ -118,7 +185,7 @@ const Auth = () => {
                   className="w-full"
                   disabled={isLoading}
                 >
-                  {isLoading ? 'Signing in...' : 'Sign In'}
+                  {isLoading ? t.signingIn : t.signIn}
                 </Button>
               </form>
             </TabsContent>
@@ -126,11 +193,11 @@ const Auth = () => {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="signup-name">Full Name</Label>
+                  <Label htmlFor="signup-name">{t.fullName}</Label>
                   <Input
                     id="signup-name"
                     type="text"
-                    placeholder="Full name"
+                    placeholder={t.namePlaceholder}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -138,26 +205,28 @@ const Auth = () => {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
+                  <Label htmlFor="signup-email">{t.email}</Label>
                   <Input
                     id="signup-email"
                     type="email"
-                    placeholder="Email address"
+                    placeholder={t.emailPlaceholder}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
+                    dir="ltr"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-password">Password</Label>
+                  <Label htmlFor="signup-password">{t.password}</Label>
                   <Input
                     id="signup-password"
                     type="password"
-                    placeholder="Password"
+                    placeholder={t.passwordPlaceholder}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
+                    dir="ltr"
                   />
                 </div>
                 
@@ -166,7 +235,7 @@ const Auth = () => {
                   className="w-full"
                   disabled={isLoading}
                 >
-                  {isLoading ? 'Signing up...' : 'Sign Up'}
+                  {isLoading ? t.signingUp : t.signUp}
                 </Button>
               </form>
             </TabsContent>
@@ -174,7 +243,7 @@ const Auth = () => {
         </CardContent>
         <CardFooter className="flex justify-center border-t pt-4">
           <p className="text-sm text-gray-500">
-            By continuing, you agree to our Terms of Service and Privacy Policy.
+            {t.termsText}
           </p>
         </CardFooter>
       </Card>

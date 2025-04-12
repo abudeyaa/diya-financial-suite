@@ -40,7 +40,7 @@ interface SalesChartProps {
 
 const SalesChart: React.FC<SalesChartProps> = ({ className }) => {
   return (
-    <div className={className}>
+    <div className={`${className} relative z-0`}>
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>المبيعات والمشتريات</CardTitle>
