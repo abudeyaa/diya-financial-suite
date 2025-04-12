@@ -39,7 +39,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useUserManagement } from '@/hooks/useUserManagement';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslations } from '@/components/settings/TranslationService';
-import { useToast } from '@/components/ui/use-toast';
+import { useToast } from '@/hooks/use-toast';
 
 const RoleManagement = () => {
   const {
@@ -77,12 +77,10 @@ const RoleManagement = () => {
 
   const t = useTranslations(language);
 
-  // Load saved language from localStorage
   useEffect(() => {
     const savedLanguage = localStorage.getItem("language") || "ar";
     setLanguage(savedLanguage);
     
-    // Listen for language changes
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "language") {
         setLanguage(e.newValue || "ar");
@@ -93,7 +91,6 @@ const RoleManagement = () => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
-  // Special check for the main developer email
   useEffect(() => {
     const checkMainDeveloper = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -111,30 +108,30 @@ const RoleManagement = () => {
     if (isAdmin || mainDeveloperOverride) {
       fetchRoles().catch(err => {
         console.error("Error fetching roles:", err);
-        setError(language === 'ar' 
+        const errorMessage = language === 'ar' 
           ? "فشل في جلب الأدوار: " + (err.message || "خطأ غير معروف")
-          : "Failed to fetch roles: " + (err.message || "Unknown error"));
+          : "Failed to fetch roles: " + (err.message || "Unknown error");
+        
+        setError(errorMessage);
         
         toast({
           title: language === 'ar' ? 'خطأ' : 'Error',
-          description: language === 'ar' 
-            ? "فشل في جلب الأدوار: " + (err.message || "خطأ غير معروف")
-            : "Failed to fetch roles: " + (err.message || "Unknown error"),
+          description: errorMessage,
           variant: 'destructive',
         });
       });
       
       fetchPermissions().catch(err => {
         console.error("Error fetching permissions:", err);
-        setError(language === 'ar' 
+        const errorMessage = language === 'ar' 
           ? "فشل في جلب الصلاحيات: " + (err.message || "خطأ غير معروف")
-          : "Failed to fetch permissions: " + (err.message || "Unknown error"));
+          : "Failed to fetch permissions: " + (err.message || "Unknown error");
+        
+        setError(errorMessage);
         
         toast({
           title: language === 'ar' ? 'خطأ' : 'Error',
-          description: language === 'ar' 
-            ? "فشل في جلب الصلاحيات: " + (err.message || "خطأ غير معروف")
-            : "Failed to fetch permissions: " + (err.message || "Unknown error"),
+          description: errorMessage,
           variant: 'destructive',
         });
       });
@@ -142,7 +139,6 @@ const RoleManagement = () => {
   }, [isAdmin, mainDeveloperOverride, language, toast]);
 
   useEffect(() => {
-    // Group permissions by module
     const groupedPermissions = permissions.reduce((groups: Record<string, Permission[]>, permission) => {
       const module = permission.module;
       if (!groups[module]) {
@@ -165,7 +161,6 @@ const RoleManagement = () => {
   }, [selectedRole]);
 
   useEffect(() => {
-    // Initialize selected permissions based on role_permissions
     const permissionsMap: Record<string, boolean> = {};
     rolePermissions.forEach(rp => {
       if (rp.permission) {
@@ -307,10 +302,8 @@ const RoleManagement = () => {
     
     try {
       if (isChecked) {
-        // Add permission to role
         await assignPermissionToRole(selectedRole.id, permissionId);
       } else {
-        // Find the role_permission record to remove
         const rolePermission = rolePermissions.find(
           rp => rp.permission?.id === permissionId
         );
@@ -494,7 +487,7 @@ const RoleManagement = () => {
                                   setSelectedRole(role);
                                   setIsDeleteDialogOpen(true);
                                 }}
-                                disabled={role.name === 'admin'} // Prevent deleting the admin role
+                                disabled={role.name === 'admin'}
                               >
                                 <Trash2 size={16} className="text-red-500" />
                               </Button>
@@ -557,7 +550,6 @@ const RoleManagement = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Delete Role Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -578,7 +570,6 @@ const RoleManagement = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Role Permissions Dialog */}
       <Dialog open={isPermissionsDialogOpen} onOpenChange={setIsPermissionsDialogOpen}>
         <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>

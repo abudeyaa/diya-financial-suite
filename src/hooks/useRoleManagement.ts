@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useToast } from '@/components/ui/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface Role {
@@ -64,21 +64,31 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      const { data, error } = await supabase
-        .from('app_users')
-        .select('role')
-        .eq('id', session.user.id)
-        .maybeSingle();
+      const { data, error } = await supabase.rpc('is_user_admin_safe', {
+        user_id: session.user.id
+      });
       
       if (error) {
         console.error('Error checking admin status:', error);
-        setIsAdmin(false);
-        return false;
+        const { data: userData, error: userError } = await supabase
+          .from('app_users')
+          .select('role')
+          .eq('id', session.user.id)
+          .maybeSingle();
+        
+        if (userError) {
+          console.error('Fallback error checking admin status:', userError);
+          setIsAdmin(false);
+          return false;
+        }
+        
+        const isUserAdmin = userData?.role === 'admin';
+        setIsAdmin(isUserAdmin);
+        return isUserAdmin;
       }
       
-      const isUserAdmin = data?.role === 'admin';
-      setIsAdmin(isUserAdmin);
-      return isUserAdmin;
+      setIsAdmin(!!data);
+      return !!data;
     } catch (error: any) {
       console.error('Error in checkIsAdmin:', error);
       setIsAdmin(false);
@@ -95,23 +105,6 @@ export const useRoleManagement = () => {
       
       if (isMD) {
         console.log('Main developer fetching roles directly');
-        const { data, error } = await supabase
-          .from('roles')
-          .select('*')
-          .order('name');
-          
-        if (error) {
-          throw error;
-        }
-        
-        setRoles(data || []);
-      } else {
-        const isUserAdmin = await checkIsAdmin();
-        if (!isUserAdmin) {
-          setRoles([]);
-          setIsLoading(false);
-          return;
-        }
         
         const { data, error } = await supabase
           .from('roles')
@@ -123,7 +116,27 @@ export const useRoleManagement = () => {
         }
         
         setRoles(data || []);
+        return;
       }
+      
+      const adminCheck = await checkIsAdmin();
+      
+      if (!adminCheck) {
+        setRoles([]);
+        setIsLoading(false);
+        return;
+      }
+      
+      const { data, error } = await supabase
+        .from('roles')
+        .select('*')
+        .order('name');
+        
+      if (error) {
+        throw error;
+      }
+      
+      setRoles(data || []);
     } catch (error: any) {
       console.error('Error fetching roles:', error);
       toast({
@@ -132,7 +145,7 @@ export const useRoleManagement = () => {
         variant: 'destructive',
       });
       setRoles([]);
-      throw error; // Re-throw to handle in the component
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -147,24 +160,6 @@ export const useRoleManagement = () => {
       
       if (isMD) {
         console.log('Main developer fetching permissions directly');
-        const { data, error } = await supabase
-          .from('permissions')
-          .select('*')
-          .order('module', { ascending: true })
-          .order('name', { ascending: true });
-          
-        if (error) {
-          throw error;
-        }
-        
-        setPermissions(data || []);
-      } else {
-        const isUserAdmin = await checkIsAdmin();
-        if (!isUserAdmin) {
-          setPermissions([]);
-          setIsLoading(false);
-          return;
-        }
         
         const { data, error } = await supabase
           .from('permissions')
@@ -177,7 +172,28 @@ export const useRoleManagement = () => {
         }
         
         setPermissions(data || []);
+        return;
       }
+      
+      const adminCheck = await checkIsAdmin();
+      
+      if (!adminCheck) {
+        setPermissions([]);
+        setIsLoading(false);
+        return;
+      }
+      
+      const { data, error } = await supabase
+        .from('permissions')
+        .select('*')
+        .order('module', { ascending: true })
+        .order('name', { ascending: true });
+        
+      if (error) {
+        throw error;
+      }
+      
+      setPermissions(data || []);
     } catch (error: any) {
       console.error('Error fetching permissions:', error);
       toast({

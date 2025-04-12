@@ -32,8 +32,12 @@ export function Toaster() {
   return (
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, ...props }) {
+        // Add RTL class based on current language
+        const isRtl = language === "ar";
+        const rtlClass = isRtl ? "rtl text-right" : "";
+        
         return (
-          <Toast key={id} {...props} className={language === "ar" ? "rtl" : ""}>
+          <Toast key={id} {...props} className={`${rtlClass} ${props.className || ""}`}>
             <div className="grid gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
