@@ -72,6 +72,7 @@ const RoleManagement = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [permissionsByModule, setPermissionsByModule] = useState<Record<string, Permission[]>>({});
+  const [error, setError] = useState<string | null>(null);
 
   const t = useTranslations(language);
 
@@ -88,7 +89,7 @@ const RoleManagement = () => {
     };
     
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageEvent);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   // Special check for the main developer email
@@ -107,8 +108,15 @@ const RoleManagement = () => {
 
   useEffect(() => {
     if (isAdmin || mainDeveloperOverride) {
-      fetchRoles();
-      fetchPermissions();
+      fetchRoles().catch(err => {
+        console.error("Error fetching roles:", err);
+        setError("Failed to fetch roles: " + (err.message || "Unknown error"));
+      });
+      
+      fetchPermissions().catch(err => {
+        console.error("Error fetching permissions:", err);
+        setError("Failed to fetch permissions: " + (err.message || "Unknown error"));
+      });
     }
   }, [isAdmin, mainDeveloperOverride]);
 
@@ -128,7 +136,10 @@ const RoleManagement = () => {
 
   useEffect(() => {
     if (selectedRole) {
-      fetchRolePermissions(selectedRole.id);
+      fetchRolePermissions(selectedRole.id).catch(err => {
+        console.error("Error fetching role permissions:", err);
+        setError("Failed to fetch role permissions: " + (err.message || "Unknown error"));
+      });
     }
   }, [selectedRole]);
 
@@ -145,25 +156,41 @@ const RoleManagement = () => {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchRoles();
-    await fetchPermissions();
-    if (selectedRole) {
-      await fetchRolePermissions(selectedRole.id);
+    setError(null);
+    
+    try {
+      await fetchRoles();
+      await fetchPermissions();
+      if (selectedRole) {
+        await fetchRolePermissions(selectedRole.id);
+      }
+    } catch (err: any) {
+      console.error("Error refreshing data:", err);
+      setError("Failed to refresh data: " + (err.message || "Unknown error"));
+    } finally {
+      setIsRefreshing(false);
     }
-    setIsRefreshing(false);
   };
 
   const handleCreateRole = async () => {
     if (!newRoleName.trim()) return;
     
     setIsCreating(true);
-    const createdRole = await createRole(newRoleName.trim(), newRoleDescription.trim() || null);
-    setIsCreating(false);
+    setError(null);
     
-    if (createdRole) {
-      setNewRoleName('');
-      setNewRoleDescription('');
-      setIsDialogOpen(false);
+    try {
+      const createdRole = await createRole(newRoleName.trim(), newRoleDescription.trim() || null);
+      
+      if (createdRole) {
+        setNewRoleName('');
+        setNewRoleDescription('');
+        setIsDialogOpen(false);
+      }
+    } catch (err: any) {
+      console.error("Error creating role:", err);
+      setError("Failed to create role: " + (err.message || "Unknown error"));
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -171,25 +198,40 @@ const RoleManagement = () => {
     if (!selectedRole || !newRoleName.trim()) return;
     
     setIsCreating(true);
-    const updated = await updateRole(selectedRole.id, {
-      name: newRoleName.trim(),
-      description: newRoleDescription.trim() || null
-    });
-    setIsCreating(false);
+    setError(null);
     
-    if (updated) {
-      setIsDialogOpen(false);
+    try {
+      const updated = await updateRole(selectedRole.id, {
+        name: newRoleName.trim(),
+        description: newRoleDescription.trim() || null
+      });
+      
+      if (updated) {
+        setIsDialogOpen(false);
+      }
+    } catch (err: any) {
+      console.error("Error updating role:", err);
+      setError("Failed to update role: " + (err.message || "Unknown error"));
+    } finally {
+      setIsCreating(false);
     }
   };
 
   const handleDeleteRole = async () => {
     if (!selectedRole) return;
     
-    const deleted = await deleteRole(selectedRole.id);
+    setError(null);
     
-    if (deleted) {
-      setSelectedRole(null);
-      setIsDeleteDialogOpen(false);
+    try {
+      const deleted = await deleteRole(selectedRole.id);
+      
+      if (deleted) {
+        setSelectedRole(null);
+        setIsDeleteDialogOpen(false);
+      }
+    } catch (err: any) {
+      console.error("Error deleting role:", err);
+      setError("Failed to delete role: " + (err.message || "Unknown error"));
     }
   };
 
@@ -208,18 +250,25 @@ const RoleManagement = () => {
   const handleTogglePermission = async (permissionId: string, isChecked: boolean) => {
     if (!selectedRole) return;
     
-    if (isChecked) {
-      // Add permission to role
-      await assignPermissionToRole(selectedRole.id, permissionId);
-    } else {
-      // Find the role_permission record to remove
-      const rolePermission = rolePermissions.find(
-        rp => rp.permission?.id === permissionId
-      );
-      
-      if (rolePermission) {
-        await removePermissionFromRole(rolePermission.id, selectedRole.id);
+    setError(null);
+    
+    try {
+      if (isChecked) {
+        // Add permission to role
+        await assignPermissionToRole(selectedRole.id, permissionId);
+      } else {
+        // Find the role_permission record to remove
+        const rolePermission = rolePermissions.find(
+          rp => rp.permission?.id === permissionId
+        );
+        
+        if (rolePermission) {
+          await removePermissionFromRole(rolePermission.id, selectedRole.id);
+        }
       }
+    } catch (err: any) {
+      console.error("Error toggling permission:", err);
+      setError("Failed to update permission: " + (err.message || "Unknown error"));
     }
   };
 
@@ -311,13 +360,19 @@ const RoleManagement = () => {
                   onClick={selectedRole ? handleUpdateRole : handleCreateRole}
                   disabled={isCreating || !newRoleName.trim()}
                 >
-                  {isCreating ? t.processing : selectedRole ? t.update : t.create}
+                  {isCreating ? t.processing : selectedRole ? t.save : t.addRole}
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
       </div>
+
+      {error && (
+        <div className="bg-red-500 text-white p-4 mb-6 rounded-md">
+          <strong>{t.error}</strong>: {error}
+        </div>
+      )}
 
       <Tabs defaultValue="roles" value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList className="mb-6">

@@ -94,7 +94,11 @@ const translations = {
     created: 'تاريخ الإنشاء',
     unknown: 'غير معروف',
     processing: 'جاري المعالجة...',
-    resetPassword: 'إعادة تعيين كلمة المرور'
+    resetPassword: 'إعادة تعيين كلمة المرور',
+    error: 'خطأ',
+    roles: 'الأدوار',
+    update: 'تحديث',
+    create: 'إنشاء'
   },
   en: {
     settings: 'Settings',
@@ -187,7 +191,11 @@ const translations = {
     created: 'Created',
     unknown: 'Unknown',
     processing: 'Processing...',
-    resetPassword: 'Reset Password'
+    resetPassword: 'Reset Password',
+    error: 'Error',
+    roles: 'Roles',
+    update: 'Update',
+    create: 'Create'
   }
 };
 

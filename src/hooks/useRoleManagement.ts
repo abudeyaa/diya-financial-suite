@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,18 +65,23 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      const { data, error } = await supabase.rpc('is_user_admin', {
-        user_id: session.user.id
-      });
-        
+      // Instead of using RPC with is_user_admin which causes infinite recursion,
+      // directly check if the user has the admin role using a simple query
+      const { data, error } = await supabase
+        .from('app_users')
+        .select('role')
+        .eq('id', session.user.id)
+        .single();
+      
       if (error) {
         console.error('Error checking admin status:', error);
         setIsAdmin(false);
         return false;
       }
-        
-      setIsAdmin(!!data);
-      return !!data;
+      
+      const isUserAdmin = data?.role === 'admin';
+      setIsAdmin(isUserAdmin);
+      return isUserAdmin;
     } catch (error: any) {
       console.error('Error in checkIsAdmin:', error);
       setIsAdmin(false);
@@ -91,6 +97,7 @@ export const useRoleManagement = () => {
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
       if (isMD) {
+        console.log('Main developer fetching roles directly');
         const { data, error } = await supabase
           .from('roles')
           .select('*')
@@ -128,6 +135,7 @@ export const useRoleManagement = () => {
         variant: 'destructive',
       });
       setRoles([]);
+      throw error; // Re-throw to handle in the component
     } finally {
       setIsLoading(false);
     }
@@ -141,6 +149,7 @@ export const useRoleManagement = () => {
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
       if (isMD) {
+        console.log('Main developer fetching permissions directly');
         const { data, error } = await supabase
           .from('permissions')
           .select('*')
@@ -180,6 +189,7 @@ export const useRoleManagement = () => {
         variant: 'destructive',
       });
       setPermissions([]);
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -221,6 +231,7 @@ export const useRoleManagement = () => {
         variant: 'destructive',
       });
       setUserRoles([]);
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -268,6 +279,7 @@ export const useRoleManagement = () => {
         variant: 'destructive',
       });
       setRolePermissions([]);
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -299,7 +311,7 @@ export const useRoleManagement = () => {
         description: 'Failed to create role: ' + error.message,
         variant: 'destructive',
       });
-      return null;
+      throw error;
     }
   };
 
@@ -328,7 +340,7 @@ export const useRoleManagement = () => {
         description: 'Failed to update role: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
@@ -357,7 +369,7 @@ export const useRoleManagement = () => {
         description: 'Failed to delete role: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
@@ -385,7 +397,7 @@ export const useRoleManagement = () => {
         description: 'Failed to assign role: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
@@ -414,7 +426,7 @@ export const useRoleManagement = () => {
         description: 'Failed to remove role: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
@@ -442,7 +454,7 @@ export const useRoleManagement = () => {
         description: 'Failed to assign permission: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
@@ -471,7 +483,7 @@ export const useRoleManagement = () => {
         description: 'Failed to remove permission: ' + error.message,
         variant: 'destructive',
       });
-      return false;
+      throw error;
     }
   };
 
