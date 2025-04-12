@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -45,26 +44,43 @@ export const useRoleManagement = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
 
+  const isMainDeveloperEmail = (email: string | null): boolean => {
+    if (!email) return false;
+    const lowerEmail = email.toLowerCase();
+    return lowerEmail === 'abu.deyaa2019@gmail.com';
+  };
+
   const checkIsAdmin = async () => {
     try {
-      // First check if the user is logged in
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         setIsAdmin(false);
         return false;
       }
 
-      // Check if the user is admin by calling the is_admin function
-      const { data, error } = await supabase.rpc('is_admin');
-      
-      if (error) {
-        console.error('Error checking admin status:', error);
-        setIsAdmin(false);
-        return false;
+      if (isMainDeveloperEmail(session.user.email)) {
+        console.log('Main developer detected in checkIsAdmin hook');
+        setIsAdmin(true);
+        return true;
       }
-      
-      setIsAdmin(!!data);
-      return !!data;
+
+      try {
+        const { data, error } = await supabase.rpc('is_admin');
+        
+        if (error) {
+          console.error('Error checking admin status:', error);
+          if (!isMainDeveloperEmail(session.user.email)) {
+            setIsAdmin(false);
+          }
+          return false;
+        }
+        
+        setIsAdmin(!!data);
+        return !!data;
+      } catch (rpcError: any) {
+        console.error('Error in RPC admin check:', rpcError);
+        return isMainDeveloperEmail(session.user.email);
+      }
     } catch (error: any) {
       console.error('Error in checkIsAdmin:', error);
       setIsAdmin(false);
@@ -76,12 +92,16 @@ export const useRoleManagement = () => {
     try {
       setIsLoading(true);
       
-      // Check if user is admin first
-      const isUserAdmin = await checkIsAdmin();
-      if (!isUserAdmin) {
-        setRoles([]);
-        setIsLoading(false);
-        return;
+      const { data: { session } } = await supabase.auth.getSession();
+      const isMD = isMainDeveloperEmail(session?.user?.email);
+      
+      if (!isMD) {
+        const isUserAdmin = await checkIsAdmin();
+        if (!isUserAdmin) {
+          setRoles([]);
+          setIsLoading(false);
+          return;
+        }
       }
       
       const { data, error } = await supabase
@@ -111,12 +131,16 @@ export const useRoleManagement = () => {
     try {
       setIsLoading(true);
       
-      // Check if user is admin first
-      const isUserAdmin = await checkIsAdmin();
-      if (!isUserAdmin) {
-        setPermissions([]);
-        setIsLoading(false);
-        return;
+      const { data: { session } } = await supabase.auth.getSession();
+      const isMD = isMainDeveloperEmail(session?.user?.email);
+      
+      if (!isMD) {
+        const isUserAdmin = await checkIsAdmin();
+        if (!isUserAdmin) {
+          setPermissions([]);
+          setIsLoading(false);
+          return;
+        }
       }
       
       const { data, error } = await supabase
@@ -147,12 +171,16 @@ export const useRoleManagement = () => {
     try {
       setIsLoading(true);
       
-      // Check if user is admin first
-      const isUserAdmin = await checkIsAdmin();
-      if (!isUserAdmin) {
-        setUserRoles([]);
-        setIsLoading(false);
-        return;
+      const { data: { session } } = await supabase.auth.getSession();
+      const isMD = isMainDeveloperEmail(session?.user?.email);
+      
+      if (!isMD) {
+        const isUserAdmin = await checkIsAdmin();
+        if (!isUserAdmin) {
+          setUserRoles([]);
+          setIsLoading(false);
+          return;
+        }
       }
       
       const { data, error } = await supabase
@@ -184,12 +212,16 @@ export const useRoleManagement = () => {
     try {
       setIsLoading(true);
       
-      // Check if user is admin first
-      const isUserAdmin = await checkIsAdmin();
-      if (!isUserAdmin) {
-        setRolePermissions([]);
-        setIsLoading(false);
-        return;
+      const { data: { session } } = await supabase.auth.getSession();
+      const isMD = isMainDeveloperEmail(session?.user?.email);
+      
+      if (!isMD) {
+        const isUserAdmin = await checkIsAdmin();
+        if (!isUserAdmin) {
+          setRolePermissions([]);
+          setIsLoading(false);
+          return;
+        }
       }
       
       let query = supabase
@@ -425,7 +457,6 @@ export const useRoleManagement = () => {
     }
   };
 
-  // Check admin status on hook mount
   useEffect(() => {
     checkIsAdmin();
   }, []);

@@ -38,6 +38,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Trash2, Check, X, RefreshCw } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useUserManagement } from '@/hooks/useUserManagement';
+import { supabase } from '@/integrations/supabase/client';
 
 const RoleManagement = () => {
   const {
@@ -57,6 +58,7 @@ const RoleManagement = () => {
   } = useRoleManagement();
 
   const { users } = useUserManagement();
+  const [mainDevOverride, setMainDevOverride] = useState(false);
 
   const [selectedTab, setSelectedTab] = useState('roles');
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
@@ -70,12 +72,26 @@ const RoleManagement = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [permissionsByModule, setPermissionsByModule] = useState<Record<string, Permission[]>>({});
 
+  // Special check for the main developer email
   useEffect(() => {
-    if (isAdmin) {
+    const checkMainDeveloper = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const currentUserEmail = session?.user?.email?.toLowerCase();
+      if (currentUserEmail === 'abu.deyaa2019@gmail.com') {
+        console.log('Main developer detected, overriding admin check');
+        setMainDevOverride(true);
+      }
+    };
+    
+    checkMainDeveloper();
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin || mainDevOverride) {
       fetchRoles();
       fetchPermissions();
     }
-  }, [isAdmin]);
+  }, [isAdmin, mainDevOverride]);
 
   useEffect(() => {
     // Group permissions by module
@@ -188,7 +204,7 @@ const RoleManagement = () => {
     }
   };
 
-  if (!isAdmin) {
+  if (!isAdmin && !mainDevOverride) {
     return (
       <div className="container mx-auto px-4 py-8">
         <Card>
