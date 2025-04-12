@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useToast } from '@/components/ui/use-toast';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { 
   Dialog, 
@@ -20,19 +20,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { useUserManagement, AppUser } from '@/hooks/useUserManagement';
-import UserForm, { UserFormData } from './UserForm';
-import { Badge } from '@/components/ui/badge';
-import { RefreshCw, UserPlus, UserCog, Trash2, Key } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RefreshCw, UserPlus } from 'lucide-react';
+import { useUsersManagement, UserData } from '@/hooks/useUsersManagement';
+import { useAuth } from '@/contexts/AuthContext';
+import UserForm, { UserFormData } from './UserForm';
+import UserList from './UserList';
 
 interface TranslationProps {
   language: string;
@@ -41,36 +34,33 @@ interface TranslationProps {
 
 const UserSettings = ({ language, t }: TranslationProps) => {
   const { toast } = useToast();
+  const { isAdmin, isMainDeveloper } = useAuth();
   const {
     users,
     isLoading,
-    isAdmin,
-    currentUser,
     fetchUsers,
     createUser,
     updateUser,
     deleteUser,
-    resetUserPassword
-  } = useUserManagement();
+    resetPassword
+  } = useUsersManagement();
 
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<AppUser | null>(null);
+  const [editingUser, setEditingUser] = useState<UserData | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [userToDelete, setUserToDelete] = useState<AppUser | null>(null);
+  const [userToDelete, setUserToDelete] = useState<UserData | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [userToResetPassword, setUserToResetPassword] = useState<AppUser | null>(null);
+  const [userToResetPassword, setUserToResetPassword] = useState<UserData | null>(null);
   const [isResetPasswordDialogOpen, setIsResetPasswordDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Add debug logging
+  // Fetch users when component mounts
   useEffect(() => {
-    console.log("Current user in UserSettings:", currentUser);
-    console.log("isAdmin status:", isAdmin);
-    console.log("Users list:", users);
-  }, [currentUser, isAdmin, users]);
+    fetchUsers();
+  }, []);
 
   const handleRefreshUsers = async () => {
-    if (isAdmin) {
+    if (isAdmin || isMainDeveloper) {
       setIsRefreshing(true);
       await fetchUsers();
       setIsRefreshing(false);
@@ -94,8 +84,6 @@ const UserSettings = ({ language, t }: TranslationProps) => {
         duration: 3000,
       });
       setIsAddUserOpen(false);
-      // Refresh the user list
-      fetchUsers();
     } else {
       toast({
         title: language === 'ar' ? 'فشل في إضافة المستخدم' : 'Failed to add user',
@@ -163,7 +151,7 @@ const UserSettings = ({ language, t }: TranslationProps) => {
   const handleResetPasswordConfirm = async () => {
     if (!userToResetPassword) return;
     
-    const result = await resetUserPassword(userToResetPassword.email);
+    const result = await resetPassword(userToResetPassword.email);
 
     if (result.success) {
       toast({
@@ -186,18 +174,6 @@ const UserSettings = ({ language, t }: TranslationProps) => {
     setUserToResetPassword(null);
   };
 
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-SA' : 'en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
-  };
-
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -213,13 +189,9 @@ const UserSettings = ({ language, t }: TranslationProps) => {
     );
   }
 
-  // Special case for main developer
-  const isMainDeveloper = currentUser?.email?.toLowerCase() === 'abu.deyaa2019@gmail.com';
+  const effectiveIsAdmin = isAdmin || isMainDeveloper;
 
-  // If we have the main developer but isAdmin is false, force it to true
-  const effectiveIsAdmin = isMainDeveloper ? true : isAdmin;
-
-  if (!effectiveIsAdmin && !currentUser) {
+  if (!effectiveIsAdmin) {
     return (
       <div className="p-6 text-center">
         <h3 className="text-lg font-semibold">
@@ -241,178 +213,61 @@ const UserSettings = ({ language, t }: TranslationProps) => {
           <h2 className="text-lg font-semibold">{t.userManagement}</h2>
           
           <div className="flex space-x-2">
-            {effectiveIsAdmin && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={handleRefreshUsers}
-                  className="flex items-center gap-1"
-                  disabled={isRefreshing}
-                >
-                  <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
-                  <span>{t.refresh}</span>
+            <Button
+              variant="outline"
+              onClick={handleRefreshUsers}
+              className="flex items-center gap-1"
+              disabled={isRefreshing}
+            >
+              <RefreshCw size={16} className={isRefreshing ? "animate-spin" : ""} />
+              <span>{t.refresh}</span>
+            </Button>
+            
+            <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-primary text-white px-4 py-2 rounded-md flex items-center gap-1">
+                  <UserPlus size={16} />
+                  <span>{t.addNewUser}</span>
                 </Button>
-                
-                <Dialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="bg-primary text-white px-4 py-2 rounded-md flex items-center gap-1">
-                      <UserPlus size={16} />
-                      <span>{t.addNewUser}</span>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                      <DialogTitle>{t.addNewUser}</DialogTitle>
-                      <DialogDescription>
-                        {language === 'ar' 
-                          ? 'أدخل بيانات المستخدم الجديد.' 
-                          : 'Enter the details for the new user.'}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <UserForm 
-                      onSubmit={handleAddUser}
-                      onCancel={() => setIsAddUserOpen(false)}
-                      language={language}
-                      t={t}
-                    />
-                  </DialogContent>
-                </Dialog>
-              </>
-            )}
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>{t.addNewUser}</DialogTitle>
+                  <DialogDescription>
+                    {language === 'ar' 
+                      ? 'أدخل بيانات المستخدم الجديد.' 
+                      : 'Enter the details for the new user.'}
+                  </DialogDescription>
+                </DialogHeader>
+                <UserForm 
+                  onSubmit={handleAddUser}
+                  onCancel={() => setIsAddUserOpen(false)}
+                  language={language}
+                  t={t}
+                />
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
         
         <div className="border rounded-md overflow-hidden">
-          <Table>
-            <TableHeader className="bg-gray-50">
-              <TableRow>
-                <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
-                  {t.name}
-                </TableHead>
-                <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
-                  {t.email}
-                </TableHead>
-                <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
-                  {t.role}
-                </TableHead>
-                <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
-                  {t.dateCreated}
-                </TableHead>
-                {effectiveIsAdmin && (
-                  <TableHead className={`px-6 py-3 ${language === "ar" ? "text-right" : "text-left"}`}>
-                    {t.actions}
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {effectiveIsAdmin ? (
-                users.length > 0 ? (
-                  users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="px-6 py-4 whitespace-nowrap">
-                        <div className="font-medium text-gray-900">{user.display_name || '-'}</div>
-                      </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-500">{user.email}</div>
-                        {user.email?.toLowerCase() === 'abu.deyaa2019@gmail.com' && (
-                          <Badge className="mt-1" variant="outline">
-                            {language === 'ar' ? 'المطور الرئيسي' : 'Main Developer'}
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap">
-                        <Badge className={
-                          user.role === 'admin' 
-                            ? 'bg-purple-100 text-purple-800 hover:bg-purple-200' 
-                            : 'bg-green-100 text-green-800 hover:bg-green-200'
-                        }>
-                          {user.role === 'admin' ? t.admin : t.user}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap">
-                        {formatDate(user.created_at)}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 whitespace-nowrap text-sm">
-                        <div className="flex space-x-2">
-                          <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={() => {
-                              setEditingUser(user);
-                              setIsEditDialogOpen(true);
-                            }}
-                            className="flex items-center gap-1 text-primary hover:text-primary-dark"
-                          >
-                            <UserCog size={16} />
-                            <span>{t.edit}</span>
-                          </Button>
-                          
-                          <Button 
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setUserToResetPassword(user);
-                              setIsResetPasswordDialogOpen(true);
-                            }}
-                            className="flex items-center gap-1 text-amber-600 hover:text-amber-800"
-                          >
-                            <Key size={16} />
-                            <span>{t.resetPassword}</span>
-                          </Button>
-                          
-                          {/* Don't allow deleting yourself or the main developer */}
-                          {user.id !== currentUser?.id && user.email?.toLowerCase() !== 'abu.deyaa2019@gmail.com' && (
-                            <Button 
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setUserToDelete(user);
-                                setIsDeleteDialogOpen(true);
-                              }}
-                              className="flex items-center gap-1 text-red-600 hover:text-red-900"
-                            >
-                              <Trash2 size={16} />
-                              <span>{t.delete}</span>
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5} className="px-6 py-4 text-center">
-                      {language === 'ar' ? 'لا يوجد مستخدمين' : 'No users found'}
-                    </TableCell>
-                  </TableRow>
-                )
-              ) : (
-                currentUser && (
-                  <TableRow>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                      <div className="font-medium text-gray-900">{currentUser.display_name || '-'}</div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500">{currentUser.email}</div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                      <Badge className={
-                        currentUser.role === 'admin' 
-                          ? 'bg-purple-100 text-purple-800 hover:bg-purple-200' 
-                          : 'bg-green-100 text-green-800 hover:bg-green-200'
-                      }>
-                        {currentUser.role === 'admin' ? t.admin : t.user}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                      {formatDate(currentUser.created_at)}
-                    </TableCell>
-                  </TableRow>
-                )
-              )}
-            </TableBody>
-          </Table>
+          <UserList 
+            users={users}
+            language={language}
+            t={t}
+            onEdit={(user) => {
+              setEditingUser(user);
+              setIsEditDialogOpen(true);
+            }}
+            onDelete={(user) => {
+              setUserToDelete(user);
+              setIsDeleteDialogOpen(true);
+            }}
+            onResetPassword={(user) => {
+              setUserToResetPassword(user);
+              setIsResetPasswordDialogOpen(true);
+            }}
+          />
         </div>
       </div>
 

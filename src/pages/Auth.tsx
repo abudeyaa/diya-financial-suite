@@ -1,308 +1,183 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useToast } from '@/components/ui/use-toast';
-import { ArrowLeft } from 'lucide-react';
-
-type AuthMode = 'login' | 'signup' | 'reset';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Auth = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [mode, setMode] = useState<AuthMode>('login');
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [name, setName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { signIn } = useAuth();
   const { toast } = useToast();
-
-  useEffect(() => {
-    const checkSession = async () => {
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
-        navigate('/');
-      }
-    };
-    checkSession();
-  }, [navigate]);
-
-  const handleLogin = async (e: React.FormEvent) => {
+  const navigate = useNavigate();
+  
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-      
-      if (error) {
-        toast({
-          title: "خطأ في تسجيل الدخول",
-          description: error.message,
-          variant: "destructive"
-        });
-      } else {
-        navigate('/');
-      }
-    } catch (error) {
-      console.error('حدث خطأ:', error);
+    if (!email || !password) {
       toast({
-        title: "خطأ",
-        description: "حدث خطأ أثناء تسجيل الدخول",
-        variant: "destructive"
+        title: 'Error',
+        description: 'Please enter both email and password',
+        variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    
-    if (password !== confirmPassword) {
-      toast({
-        title: "خطأ",
-        description: "كلمة المرور غير متطابقة",
-        variant: "destructive"
-      });
-      setLoading(false);
       return;
     }
     
-    try {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            role: 'user'
-          }
-        }
-      });
-      
-      if (error) {
-        toast({
-          title: "خطأ في إنشاء الحساب",
-          description: error.message,
-          variant: "destructive"
-        });
-      } else {
-        toast({
-          title: "تم إنشاء الحساب",
-          description: "تم إنشاء حسابك بنجاح، يرجى تسجيل الدخول",
-        });
-        setMode('login');
-      }
-    } catch (error) {
-      console.error('حدث خطأ:', error);
-      toast({
-        title: "خطأ",
-        description: "حدث خطأ أثناء إنشاء الحساب",
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+    setIsLoading(true);
     
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth?mode=reset-confirmation`,
-      });
+      const result = await signIn(email, password);
       
-      if (error) {
+      if (result.success) {
         toast({
-          title: "خطأ",
-          description: error.message,
-          variant: "destructive"
+          title: 'Success',
+          description: 'Successfully signed in',
         });
+        navigate('/');
       } else {
         toast({
-          title: "تم إرسال رابط إعادة تعيين كلمة المرور",
-          description: "يرجى التحقق من بريدك الإلكتروني",
+          title: 'Error',
+          description: result.error || 'Failed to sign in',
+          variant: 'destructive',
         });
-        setMode('login');
       }
-    } catch (error) {
-      console.error('حدث خطأ:', error);
+    } catch (error: any) {
       toast({
-        title: "خطأ",
-        description: "حدث خطأ أثناء إرسال رابط إعادة تعيين كلمة المرور",
-        variant: "destructive"
+        title: 'Error',
+        description: error.message || 'An unexpected error occurred',
+        variant: 'destructive',
       });
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   };
-
+  
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // This is just a placeholder - actual signup would be implemented in a real system
+    toast({
+      title: 'Info',
+      description: 'Sign up feature is not implemented in this demo',
+    });
+  };
+  
   return (
-    <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900 rtl">
-      <div className="flex flex-col justify-center flex-1 px-4 py-12 sm:px-6 lg:flex-none lg:px-20 xl:px-24">
-        <div className="w-full max-w-sm mx-auto lg:w-96">
-          <div>
-            <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-white">
-              {mode === 'login' ? 'تسجيل الدخول' : mode === 'signup' ? 'إنشاء حساب جديد' : 'استرداد كلمة المرور'}
-            </h2>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-              {mode === 'login' ? (
-                <>
-                  ليس لديك حساب؟{' '}
-                  <button 
-                    onClick={() => setMode('signup')} 
-                    className="font-medium text-primary hover:text-primary/80"
-                  >
-                    إنشاء حساب جديد
-                  </button>
-                </>
-              ) : mode === 'signup' ? (
-                <>
-                  لديك حساب بالفعل؟{' '}
-                  <button 
-                    onClick={() => setMode('login')} 
-                    className="font-medium text-primary hover:text-primary/80"
-                  >
-                    تسجيل الدخول
-                  </button>
-                </>
-              ) : (
-                <>
-                  تذكرت كلمة المرور؟{' '}
-                  <button 
-                    onClick={() => setMode('login')} 
-                    className="font-medium text-primary hover:text-primary/80"
-                  >
-                    تسجيل الدخول
-                  </button>
-                </>
-              )}
-            </p>
-          </div>
-
-          <div className="mt-8">
-            <div className="mt-6">
-              <form className="space-y-6" onSubmit={
-                mode === 'login' 
-                  ? handleLogin 
-                  : mode === 'signup' 
-                    ? handleSignUp 
-                    : handleResetPassword
-              }>
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    البريد الإلكتروني
-                  </label>
-                  <div className="mt-1">
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="block w-full"
-                    />
-                  </div>
+    <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-2xl text-center">Welcome</CardTitle>
+          <CardDescription className="text-center">
+            Sign in to access your account
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="signin" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsTrigger value="signin">Sign In</TabsTrigger>
+              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="signin">
+              <form onSubmit={handleSignIn} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
                 </div>
-
-                {(mode === 'login' || mode === 'signup') && (
-                  <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                      كلمة المرور
-                    </label>
-                    <div className="mt-1">
-                      <Input
-                        id="password"
-                        name="password"
-                        type="password"
-                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                        required
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="block w-full"
-                      />
-                    </div>
+                
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="password">Password</Label>
                   </div>
-                )}
-
-                {mode === 'signup' && (
-                  <div>
-                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                      تأكيد كلمة المرور
-                    </label>
-                    <div className="mt-1">
-                      <Input
-                        id="confirmPassword"
-                        name="confirmPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="block w-full"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {mode === 'login' && (
-                  <div className="flex items-center justify-end">
-                    <div className="text-sm">
-                      <button
-                        type="button"
-                        onClick={() => setMode('reset')}
-                        className="font-medium text-primary hover:text-primary/80"
-                      >
-                        نسيت كلمة المرور؟
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <span className="flex items-center">
-                        <svg className="w-5 h-5 ml-2 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        جاري التحميل...
-                      </span>
-                    ) : (
-                      mode === 'login' 
-                        ? 'تسجيل الدخول' 
-                        : mode === 'signup' 
-                          ? 'إنشاء حساب' 
-                          : 'إرسال رابط الاسترداد'
-                    )}
-                  </Button>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
                 </div>
+                
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Signing in...' : 'Sign In'}
+                </Button>
               </form>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="relative flex-1 hidden w-0 lg:block">
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-12 bg-gradient-to-br from-primary to-primary/70">
-          <div className="text-white text-center">
-            <h1 className="text-4xl font-bold mb-4">نظام ضياء</h1>
-            <p className="text-xl">لإدارة المالية والمخزون</p>
-          </div>
-        </div>
-      </div>
+            </TabsContent>
+            
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="signup-name">Full Name</Label>
+                  <Input
+                    id="signup-name"
+                    type="text"
+                    placeholder="Full name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="signup-email">Email</Label>
+                  <Input
+                    id="signup-email"
+                    type="email"
+                    placeholder="Email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="signup-password">Password</Label>
+                  <Input
+                    id="signup-password"
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Signing up...' : 'Sign Up'}
+                </Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+        <CardFooter className="flex justify-center border-t pt-4">
+          <p className="text-sm text-gray-500">
+            By continuing, you agree to our Terms of Service and Privacy Policy.
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   );
 };
