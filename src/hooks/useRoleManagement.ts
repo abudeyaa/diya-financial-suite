@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,9 +65,8 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      const { data, error } = await supabase.rpc('is_user_admin_safe', {
-        user_id: session.user.id
-      });
+      // Using is_admin function instead of is_user_admin_safe
+      const { data, error } = await supabase.rpc('is_admin');
       
       if (error) {
         console.error('Error checking admin status:', error);
