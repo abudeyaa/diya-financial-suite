@@ -18,6 +18,7 @@ import Assets from "./pages/Assets";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
+import CreateAdminUser from "./pages/CreateAdminUser";
 
 const queryClient = new QueryClient();
 
@@ -61,6 +62,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/auth" element={<Auth />} />
+          <Route path="/create-admin" element={<CreateAdminUser />} />
           <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
           <Route path="/sales" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
           <Route path="/sales/edit/:id" element={<ProtectedRoute><SalesEdit /></ProtectedRoute>} />

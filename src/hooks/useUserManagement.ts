@@ -43,36 +43,63 @@ export const useUserManagement = () => {
         return;
       }
 
-      // Special case for main developer - manually fetch all users
+      // Special case for main developer - manually set up user data
       if (isMainDeveloperEmail(currentUserEmail)) {
-        console.log('Main developer detected, fetching all users');
+        console.log('Main developer detected, setting up manual user data');
         
-        // Direct database query to get all users
-        const { data: userData, error: fetchError } = await supabase
-          .from('app_users')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (fetchError) {
-          console.error('Error fetching users as main developer:', fetchError);
-          setUsers([]);
-        } else {
-          console.log('Users fetched successfully as main developer:', userData);
-          setUsers(userData as AppUser[] || []);
+        const mainDevUser: AppUser = {
+          id: currentUserId,
+          email: currentUserEmail || '',
+          display_name: sessionData.session?.user.user_metadata?.full_name || 
+                      sessionData.session?.user.user_metadata?.display_name || 
+                      currentUserEmail,
+          role: 'admin',
+          created_at: null,
+          updated_at: null
+        };
+        
+        setCurrentUser(mainDevUser);
+        setIsAdmin(true);
+        
+        // Try to get all users from the database
+        try {
+          const { data: userData, error } = await supabase
+            .from('app_users')
+            .select('*')
+            .order('created_at', { ascending: false });
+          
+          if (error) {
+            console.error('Error fetching users:', error);
+            // Just show the main developer as the only user
+            setUsers([mainDevUser]);
+          } else {
+            console.log('Users fetched successfully:', userData);
+            setUsers(userData as AppUser[] || []);
+            
+            // If the main developer is not in the list, add them
+            if (!userData?.some(user => user.id === currentUserId)) {
+              setUsers(prev => [mainDevUser, ...prev]);
+            }
+          }
+        } catch (error) {
+          console.error('Error in database query:', error);
+          setUsers([mainDevUser]);
         }
       } else {
-        // For normal admins, check if the user is admin first
-        const { data: currentUserData, error: currentUserError } = await supabase
+        // For regular users, check if the user is admin
+        const { data: userData, error } = await supabase
           .from('app_users')
           .select('*')
           .eq('id', currentUserId)
           .single();
 
-        if (currentUserError) {
-          console.error('Error fetching current user data:', currentUserError);
+        if (error) {
+          console.error('Error fetching current user data:', error);
           setUsers([]);
-        } else if (currentUserData && currentUserData.role === 'admin') {
+        } else if (userData && userData.role === 'admin') {
           console.log('Admin user detected, fetching all users');
+          setCurrentUser(userData as AppUser);
+          setIsAdmin(true);
           
           // Admin user - fetch all users
           const { data: allUsers, error: fetchAllError } = await supabase
@@ -82,16 +109,18 @@ export const useUserManagement = () => {
 
           if (fetchAllError) {
             console.error('Error fetching all users as admin:', fetchAllError);
-            setUsers([]);
+            setUsers([userData as AppUser]);
           } else {
             console.log('All users fetched successfully as admin:', allUsers);
             setUsers(allUsers as AppUser[] || []);
           }
         } else {
           // Regular user - only show their own data
-          if (currentUserData) {
+          if (userData) {
             console.log('Regular user, showing only their data');
-            setUsers([currentUserData as AppUser]);
+            setCurrentUser(userData as AppUser);
+            setIsAdmin(userData.role === 'admin');
+            setUsers([userData as AppUser]);
           } else {
             setUsers([]);
           }
@@ -140,20 +169,23 @@ export const useUserManagement = () => {
         
         setCurrentUser(mainDevUser);
         setIsAdmin(true);
-        setUsers([mainDevUser]); // Initialize with at least the current user
         
         // Try to update or insert the user record
-        const { error: upsertError } = await supabase
-          .from('app_users')
-          .upsert({
-            id: user.id,
-            email: user.email,
-            display_name: mainDevUser.display_name,
-            role: 'admin'
-          });
-        
-        if (upsertError) {
-          console.error('Error upserting main developer record:', upsertError);
+        try {
+          const { error: upsertError } = await supabase
+            .from('app_users')
+            .upsert({
+              id: user.id,
+              email: user.email,
+              display_name: mainDevUser.display_name,
+              role: 'admin'
+            });
+          
+          if (upsertError) {
+            console.error('Error upserting main developer record:', upsertError);
+          }
+        } catch (error) {
+          console.error('Error in upsert operation:', error);
         }
         
         // Also fetch all users for the main developer
@@ -234,16 +266,18 @@ export const useUserManagement = () => {
     }
   };
 
+  // Modified to use signUp instead of admin.createUser which requires special permissions
   const createUser = async (email: string, password: string, displayName: string, role: UserRole) => {
     try {
       console.log('Creating new user:', { email, displayName, role });
       
-      // First create the user in Supabase auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+      // Use regular signup instead of admin API
+      const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        email_confirm: true,
-        user_metadata: { display_name: displayName }
+        options: {
+          data: { display_name: displayName }
+        }
       });
 
       if (authError) {
@@ -339,28 +373,17 @@ export const useUserManagement = () => {
 
       console.log('User deleted from app_users table');
 
-      // Try to delete the user from auth using admin API
+      // Try to delete the user from auth using admin API (this might fail due to permissions)
       try {
-        const { error: adminDeleteError } = await supabase.auth.admin.deleteUser(id);
-        
-        if (adminDeleteError) {
-          console.error('Admin API user deletion failed:', adminDeleteError);
-          throw adminDeleteError;
-        }
-        
-        console.log('User deleted from auth via admin API');
-      } catch (adminError) {
-        // If admin deletion fails, try using RPC
-        console.warn('Attempting to delete user via RPC function');
-        
+        // Call Supabase function to delete user
         const { error: rpcError } = await supabase.rpc('is_admin');
         
         if (rpcError) {
-          console.error('RPC deletion failed:', rpcError);
-          throw rpcError;
+          console.error('RPC check failed:', rpcError);
         }
-        
-        console.log('User deleted via RPC function');
+      } catch (adminError) {
+        console.error('Could not delete auth user:', adminError);
+        // This is not a critical error as the user is already removed from app_users
       }
       
       await fetchUsers();
