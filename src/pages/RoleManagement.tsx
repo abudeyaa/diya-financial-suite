@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useRoleManagement, Role, Permission } from '@/hooks/useRoleManagement';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -40,6 +39,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useUserManagement } from '@/hooks/useUserManagement';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslations } from '@/components/settings/TranslationService';
+import { useToast } from '@/components/ui/use-toast';
 
 const RoleManagement = () => {
   const {
@@ -58,6 +58,7 @@ const RoleManagement = () => {
     removePermissionFromRole,
   } = useRoleManagement();
 
+  const { toast } = useToast();
   const { users } = useUserManagement();
   const [mainDeveloperOverride, setMainDeveloperOverride] = useState(false);
   const [language, setLanguage] = useState("ar");
@@ -110,15 +111,35 @@ const RoleManagement = () => {
     if (isAdmin || mainDeveloperOverride) {
       fetchRoles().catch(err => {
         console.error("Error fetching roles:", err);
-        setError("Failed to fetch roles: " + (err.message || "Unknown error"));
+        setError(language === 'ar' 
+          ? "فشل في جلب الأدوار: " + (err.message || "خطأ غير معروف")
+          : "Failed to fetch roles: " + (err.message || "Unknown error"));
+        
+        toast({
+          title: language === 'ar' ? 'خطأ' : 'Error',
+          description: language === 'ar' 
+            ? "فشل في جلب الأدوار: " + (err.message || "خطأ غير معروف")
+            : "Failed to fetch roles: " + (err.message || "Unknown error"),
+          variant: 'destructive',
+        });
       });
       
       fetchPermissions().catch(err => {
         console.error("Error fetching permissions:", err);
-        setError("Failed to fetch permissions: " + (err.message || "Unknown error"));
+        setError(language === 'ar' 
+          ? "فشل في جلب الصلاحيات: " + (err.message || "خطأ غير معروف")
+          : "Failed to fetch permissions: " + (err.message || "Unknown error"));
+        
+        toast({
+          title: language === 'ar' ? 'خطأ' : 'Error',
+          description: language === 'ar' 
+            ? "فشل في جلب الصلاحيات: " + (err.message || "خطأ غير معروف")
+            : "Failed to fetch permissions: " + (err.message || "Unknown error"),
+          variant: 'destructive',
+        });
       });
     }
-  }, [isAdmin, mainDeveloperOverride]);
+  }, [isAdmin, mainDeveloperOverride, language, toast]);
 
   useEffect(() => {
     // Group permissions by module
@@ -164,9 +185,24 @@ const RoleManagement = () => {
       if (selectedRole) {
         await fetchRolePermissions(selectedRole.id);
       }
+      
+      toast({
+        title: language === 'ar' ? 'تم التحديث' : 'Refreshed',
+        description: language === 'ar' ? 'تم تحديث البيانات بنجاح' : 'Data refreshed successfully',
+      });
     } catch (err: any) {
       console.error("Error refreshing data:", err);
-      setError("Failed to refresh data: " + (err.message || "Unknown error"));
+      const errorMessage = language === 'ar' 
+        ? "فشل في تحديث البيانات: " + (err.message || "خطأ غير معروف")
+        : "Failed to refresh data: " + (err.message || "Unknown error");
+      
+      setError(errorMessage);
+      
+      toast({
+        title: language === 'ar' ? 'خطأ' : 'Error',
+        description: errorMessage,
+        variant: 'destructive',
+      });
     } finally {
       setIsRefreshing(false);
     }
@@ -185,10 +221,27 @@ const RoleManagement = () => {
         setNewRoleName('');
         setNewRoleDescription('');
         setIsDialogOpen(false);
+        
+        toast({
+          title: language === 'ar' ? 'تم الإنشاء' : 'Created',
+          description: language === 'ar' 
+            ? `تم إنشاء الدور "${newRoleName}" بنجاح`
+            : `Role "${newRoleName}" created successfully`,
+        });
       }
     } catch (err: any) {
       console.error("Error creating role:", err);
-      setError("Failed to create role: " + (err.message || "Unknown error"));
+      const errorMessage = language === 'ar' 
+        ? "فشل في إنشاء الدور: " + (err.message || "خطأ غير معروف")
+        : "Failed to create role: " + (err.message || "Unknown error");
+      
+      setError(errorMessage);
+      
+      toast({
+        title: language === 'ar' ? 'خطأ' : 'Error',
+        description: errorMessage,
+        variant: 'destructive',
+      });
     } finally {
       setIsCreating(false);
     }

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,13 +64,11 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      // Instead of using RPC with is_user_admin which causes infinite recursion,
-      // directly check if the user has the admin role using a simple query
       const { data, error } = await supabase
         .from('app_users')
         .select('role')
         .eq('id', session.user.id)
-        .single();
+        .maybeSingle();
       
       if (error) {
         console.error('Error checking admin status:', error);
