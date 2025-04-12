@@ -17,14 +17,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -34,90 +26,20 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Trash2, Check, X, RefreshCw } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useUserManagement } from '@/hooks/useUserManagement';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslations } from '@/components/settings/TranslationService';
-
-// Arabic translations for Role Management page
-const roleTranslations = {
-  ar: {
-    roleManagement: 'إدارة الأدوار',
-    accessDenied: 'تم رفض الوصول',
-    permissionDenied: 'ليس لديك إذن للوصول إلى إدارة الأدوار.',
-    adminOnly: 'المسؤولون فقط يمكنهم إدارة الأدوار والأذونات.',
-    refresh: 'تحديث',
-    addRole: 'إضافة دور',
-    createNewRole: 'إنشاء دور جديد',
-    editRole: 'تحرير الدور',
-    updateRoleDetails: 'تحديث تفاصيل الدور.',
-    enterRoleDetails: 'أدخل تفاصيل الدور الجديد.',
-    roleName: 'اسم الدور',
-    description: 'الوصف (اختياري)',
-    cancel: 'إلغاء',
-    create: 'إنشاء',
-    update: 'تحديث',
-    processing: 'جاري المعالجة...',
-    roles: 'الأدوار',
-    permissions: 'الصلاحيات',
-    manageRoles: 'إدارة الأدوار',
-    createEditDelete: 'إنشاء وتحرير وحذف الأدوار، وتكوين أذوناتها.',
-    name: 'الاسم',
-    created: 'تاريخ الإنشاء',
-    actions: 'الإجراءات',
-    noRoles: 'لم يتم العثور على أدوار. قم بإنشاء دور جديد للبدء.',
-    noDescription: 'لا يوجد وصف',
-    delete: 'حذف',
-    areYouSure: 'هل أنت متأكد؟',
-    deleteWarning: 'لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف الدور "{name}" نهائيًا وإزالته من أي مستخدمين لديهم هذا الدور.',
-    permissionsFor: 'صلاحيات "{name}"',
-    selectPermissions: 'حدد الأذونات التي يجب أن يمتلكها هذا الدور.',
-    done: 'تم',
-    allPermissions: 'جميع الصلاحيات',
-    viewPermissions: 'عرض جميع الصلاحيات المتاحة في النظام.',
-    noPermissions: 'لم يتم العثور على صلاحيات.',
-    unknown: 'غير معروف'
-  },
-  en: {
-    roleManagement: 'Role Management',
-    accessDenied: 'Access Denied',
-    permissionDenied: 'You do not have permission to access role management.',
-    adminOnly: 'Only administrators can manage roles and permissions.',
-    refresh: 'Refresh',
-    addRole: 'Add Role',
-    createNewRole: 'Create New Role',
-    editRole: 'Edit Role',
-    updateRoleDetails: 'Update the role details below.',
-    enterRoleDetails: 'Enter details for the new role.',
-    roleName: 'Role Name',
-    description: 'Description (Optional)',
-    cancel: 'Cancel',
-    create: 'Create',
-    update: 'Update',
-    processing: 'Processing...',
-    roles: 'Roles',
-    permissions: 'Permissions',
-    manageRoles: 'Manage Roles',
-    createEditDelete: 'Create, edit and delete roles, and configure their permissions.',
-    name: 'Name',
-    created: 'Created',
-    actions: 'Actions',
-    noRoles: 'No roles found. Create a new role to get started.',
-    noDescription: 'No description',
-    delete: 'Delete',
-    areYouSure: 'Are you sure?',
-    deleteWarning: 'This action cannot be undone. This will permanently delete the role "{name}" and remove it from any users who have it.',
-    permissionsFor: 'Permissions for "{name}"',
-    selectPermissions: 'Select the permissions this role should have.',
-    done: 'Done',
-    allPermissions: 'Permissions',
-    viewPermissions: 'View all available permissions in the system.',
-    noPermissions: 'No permissions found.',
-    unknown: 'Unknown'
-  }
-};
 
 const RoleManagement = () => {
   const {
@@ -137,7 +59,7 @@ const RoleManagement = () => {
   } = useRoleManagement();
 
   const { users } = useUserManagement();
-  const [mainDevOverride, setMainDevOverride] = useState(false);
+  const [mainDeveloperOverride, setMainDeveloperOverride] = useState(false);
   const [language, setLanguage] = useState("ar");
   const [selectedTab, setSelectedTab] = useState('roles');
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
@@ -151,8 +73,7 @@ const RoleManagement = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [permissionsByModule, setPermissionsByModule] = useState<Record<string, Permission[]>>({});
 
-  const systemTranslations = useTranslations(language);
-  const t = roleTranslations[language as keyof typeof roleTranslations];
+  const t = useTranslations(language);
 
   // Load saved language from localStorage
   useEffect(() => {
@@ -167,7 +88,7 @@ const RoleManagement = () => {
     };
     
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageEvent);
   }, []);
 
   // Special check for the main developer email
@@ -176,8 +97,8 @@ const RoleManagement = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const currentUserEmail = session?.user?.email?.toLowerCase();
       if (currentUserEmail === 'abu.deyaa2019@gmail.com') {
-        console.log('Main developer detected, overriding admin check');
-        setMainDevOverride(true);
+        console.log('Main developer detected in component');
+        setMainDeveloperOverride(true);
       }
     };
     
@@ -185,11 +106,11 @@ const RoleManagement = () => {
   }, []);
 
   useEffect(() => {
-    if (isAdmin || mainDevOverride) {
+    if (isAdmin || mainDeveloperOverride) {
       fetchRoles();
       fetchPermissions();
     }
-  }, [isAdmin, mainDevOverride]);
+  }, [isAdmin, mainDeveloperOverride]);
 
   useEffect(() => {
     // Group permissions by module
@@ -302,7 +223,12 @@ const RoleManagement = () => {
     }
   };
 
-  if (!isAdmin && !mainDevOverride) {
+  const getFormattedDate = (dateStr: string | null) => {
+    if (!dateStr) return t.unknown;
+    return new Date(dateStr).toLocaleDateString(language === "ar" ? 'ar-SA' : 'en-US');
+  };
+
+  if (!isAdmin && !mainDeveloperOverride) {
     return (
       <div className="container mx-auto px-4 py-8">
         <Card>
@@ -319,11 +245,6 @@ const RoleManagement = () => {
       </div>
     );
   }
-
-  const getFormattedDate = (dateStr: string | null) => {
-    if (!dateStr) return t.unknown;
-    return new Date(dateStr).toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US');
-  };
 
   return (
     <div className={`container mx-auto px-4 py-8 ${language === "ar" ? "rtl" : "ltr"}`}>
@@ -356,10 +277,11 @@ const RoleManagement = () => {
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">{t.roleName}</Label>
-                  <Input
+                  <Input 
                     id="name"
                     value={newRoleName}
                     onChange={(e) => setNewRoleName(e.target.value)}
+                    className={language === "ar" ? "text-right" : ""}
                   />
                 </div>
                 <div className="space-y-2">
@@ -369,13 +291,19 @@ const RoleManagement = () => {
                     value={newRoleDescription}
                     onChange={(e) => setNewRoleDescription(e.target.value)}
                     rows={3}
+                    className={language === "ar" ? "text-right" : ""}
                   />
                 </div>
               </div>
-              <DialogFooter>
+              <DialogFooter className={language === "ar" ? "flex-row-reverse" : ""}>
                 <Button 
                   variant="outline" 
-                  onClick={() => setIsDialogOpen(false)}
+                  onClick={() => {
+                    setIsDialogOpen(false);
+                    if (selectedRole) {
+                      setSelectedRole(null);
+                    }
+                  }}
                 >
                   {t.cancel}
                 </Button>
@@ -497,17 +425,17 @@ const RoleManagement = () => {
                     Object.entries(permissionsByModule).map(([module, modulePermissions]) => (
                       <div key={module} className="space-y-4">
                         <h3 className="text-lg font-medium capitalize">{module}</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                          {modulePermissions.map(permission => (
-                            <Card key={permission.id} className="h-full">
-                              <CardHeader className="pb-2">
-                                <CardTitle className="text-base">{permission.name}</CardTitle>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {modulePermissions.map((permission) => (
+                            <Card key={permission.id}>
+                              <CardHeader className="py-3">
+                                <CardTitle className="text-sm font-medium">{permission.name}</CardTitle>
                               </CardHeader>
-                              <CardContent className="pb-2">
-                                <p className="text-sm text-gray-500">
-                                  {permission.description || t.noDescription}
-                                </p>
-                              </CardContent>
+                              {permission.description && (
+                                <CardContent className="py-2 text-sm text-muted-foreground">
+                                  {permission.description}
+                                </CardContent>
+                              )}
                             </Card>
                           ))}
                         </div>
@@ -530,7 +458,7 @@ const RoleManagement = () => {
               {t.deleteWarning.replace("{name}", selectedRole?.name || "")}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
+          <AlertDialogFooter className={language === "ar" ? "flex-row-reverse" : ""}>
             <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteRole}
@@ -556,7 +484,7 @@ const RoleManagement = () => {
               <div key={module} className="space-y-4">
                 <h3 className="text-lg font-medium capitalize">{module}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {modulePermissions.map(permission => {
+                  {modulePermissions.map((permission) => {
                     const rolePermission = rolePermissions.find(
                       rp => rp.permission?.id === permission.id
                     );
@@ -578,9 +506,11 @@ const RoleManagement = () => {
                           >
                             {permission.name}
                           </label>
-                          <p className="text-sm text-gray-500">
-                            {permission.description || t.noDescription}
-                          </p>
+                          {permission.description && (
+                            <p className="text-sm text-muted-foreground">
+                              {permission.description}
+                            </p>
+                          )}
                         </div>
                       </div>
                     );

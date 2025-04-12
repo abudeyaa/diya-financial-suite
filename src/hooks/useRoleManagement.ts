@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,12 +64,9 @@ export const useRoleManagement = () => {
         return true;
       }
 
-      // Use direct query instead of RPC call to avoid recursion
-      const { data, error } = await supabase
-        .from('app_users')
-        .select('role')
-        .eq('id', session.user.id)
-        .single();
+      const { data, error } = await supabase.rpc('is_user_admin', {
+        user_id: session.user.id
+      });
         
       if (error) {
         console.error('Error checking admin status:', error);
@@ -78,9 +74,8 @@ export const useRoleManagement = () => {
         return false;
       }
         
-      const userIsAdmin = data?.role === 'admin';
-      setIsAdmin(userIsAdmin);
-      return userIsAdmin;
+      setIsAdmin(!!data);
+      return !!data;
     } catch (error: any) {
       console.error('Error in checkIsAdmin:', error);
       setIsAdmin(false);
@@ -96,7 +91,6 @@ export const useRoleManagement = () => {
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
       if (isMD) {
-        // Main developer bypass - fetch all roles directly
         const { data, error } = await supabase
           .from('roles')
           .select('*')
@@ -108,7 +102,6 @@ export const useRoleManagement = () => {
         
         setRoles(data || []);
       } else {
-        // For regular users, check admin status first
         const isUserAdmin = await checkIsAdmin();
         if (!isUserAdmin) {
           setRoles([]);
@@ -148,7 +141,6 @@ export const useRoleManagement = () => {
       const isMD = isMainDeveloperEmail(session?.user?.email);
       
       if (isMD) {
-        // Main developer bypass - fetch all permissions directly
         const { data, error } = await supabase
           .from('permissions')
           .select('*')
@@ -161,7 +153,6 @@ export const useRoleManagement = () => {
         
         setPermissions(data || []);
       } else {
-        // For regular users, check admin status first
         const isUserAdmin = await checkIsAdmin();
         if (!isUserAdmin) {
           setPermissions([]);

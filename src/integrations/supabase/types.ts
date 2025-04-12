@@ -547,6 +547,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_user_admin: {
+        Args: { user_id: string }
+        Returns: boolean
+      }
       user_has_permission: {
         Args: { p_user_id: string; p_permission_name: string }
         Returns: boolean

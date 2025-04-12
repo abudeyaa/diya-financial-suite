@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 
 // All translations for the application
@@ -83,16 +84,17 @@ const translations = {
     noRoles: 'لم يتم العثور على أدوار. قم بإنشاء دور جديد للبدء.',
     noDescription: 'لا يوجد وصف',
     areYouSure: 'هل أنت متأكد؟',
-    deleteWarning: 'لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف الدور "{0}" نهائيًا وإزالته من أي مستخدمين لديهم هذا الدور.',
-    permissionsFor: 'صلاحيات "{0}"',
+    deleteWarning: 'لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف الدور "{name}" نهائيًا وإزالته من أي مستخدمين لديهم هذا الدور.',
+    permissionsFor: 'صلاحيات "{name}"',
     selectPermissions: 'حدد الأذونات التي يجب أن يمتلكها هذا الدور.',
     done: 'تم',
     allPermissions: 'جميع الصلاحيات',
     viewPermissions: 'عرض جميع الصلاحيات المتاحة في النظام.',
     noPermissions: 'لم يتم العثور على صلاحيات.',
-    processing: 'جاري المعالجة...',
     created: 'تاريخ الإنشاء',
-    unknown: 'غير معروف'
+    unknown: 'غير معروف',
+    processing: 'جاري المعالجة...',
+    resetPassword: 'إعادة تعيين كلمة المرور'
   },
   en: {
     settings: 'Settings',
@@ -175,24 +177,25 @@ const translations = {
     noRoles: 'No roles found. Create a new role to get started.',
     noDescription: 'No description',
     areYouSure: 'Are you sure?',
-    deleteWarning: 'This action cannot be undone. This will permanently delete the role "{0}" and remove it from any users who have it.',
-    permissionsFor: 'Permissions for "{0}"',
+    deleteWarning: 'This action cannot be undone. This will permanently delete the role "{name}" and remove it from any users who have it.',
+    permissionsFor: 'Permissions for "{name}"',
     selectPermissions: 'Select the permissions this role should have.',
     done: 'Done',
     allPermissions: 'Permissions',
     viewPermissions: 'View all available permissions in the system.',
     noPermissions: 'No permissions found.',
-    processing: 'Processing...',
     created: 'Created',
-    unknown: 'Unknown'
+    unknown: 'Unknown',
+    processing: 'Processing...',
+    resetPassword: 'Reset Password'
   }
 };
 
 export const useTranslations = (language: string) => {
-  const [t, setT] = useState(translations[language as keyof typeof translations]);
+  const [t, setT] = useState<Record<string, string>>(translations[language as keyof typeof translations] || translations.en);
 
   useEffect(() => {
-    setT(translations[language as keyof typeof translations]);
+    setT(translations[language as keyof typeof translations] || translations.en);
   }, [language]);
 
   return t;
