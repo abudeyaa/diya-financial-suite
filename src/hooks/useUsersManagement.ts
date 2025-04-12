@@ -27,7 +27,15 @@ export const useUsersManagement = () => {
       
       // Only admins and main developer can fetch all users
       if (!isAdmin && !isMainDeveloper) {
-        setUsers(currentUser ? [currentUser as UserData] : []);
+        // Convert AuthUser to UserData by adding the missing fields
+        setUsers(currentUser ? [{
+          id: currentUser.id,
+          email: currentUser.email,
+          display_name: currentUser.display_name,
+          role: currentUser.role,
+          created_at: null,
+          updated_at: null
+        }] : []);
         return;
       }
       
@@ -137,9 +145,15 @@ export const useUsersManagement = () => {
         throw error;
       }
       
-      // Try to delete auth user using RPC function (requires setup)
+      // Call edge function to delete the auth user
       try {
-        await supabase.rpc('delete_user', { user_id: id });
+        const { error: functionError } = await supabase.functions.invoke('delete_user', {
+          body: { user_id: id }
+        });
+        
+        if (functionError) {
+          console.error('Could not delete auth user:', functionError);
+        }
       } catch (e) {
         console.log('Could not delete auth user, may require manual cleanup:', e);
       }
