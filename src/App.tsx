@@ -43,6 +43,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 function App() {
   const [language, setLanguage] = useState<string>("ar");
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
     // Get initial language preference
@@ -78,9 +79,25 @@ function App() {
       }
     };
     
-    window.addEventListener('storage', handleStorageChange);
+    // Check for smaller screens to auto-collapse sidebar
+    const handleResize = () => {
+      if (window.innerWidth < 768) {
+        setSidebarOpen(false);
+      } else {
+        setSidebarOpen(true);
+      }
+    };
     
-    return () => window.removeEventListener('storage', handleStorageChange);
+    // Initialize based on current screen size
+    handleResize();
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('resize', handleResize);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
   return (
@@ -88,9 +105,9 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <Router>
-            <div className="flex h-full">
-              <Sidebar />
-              <main className="flex-1 overflow-auto">
+            <div className="flex h-screen overflow-hidden">
+              <Sidebar open={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
+              <main className={`flex-1 overflow-auto transition-all duration-300 ease-in-out ${sidebarOpen ? 'md:mr-64 rtl:md:mr-64 ltr:md:ml-64' : 'mr-0 ml-0'}`}>
                 <Routes>
                   <Route path="/auth" element={<Auth />} />
                   
